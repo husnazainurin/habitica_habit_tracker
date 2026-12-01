@@ -1,5 +1,4 @@
 import 'package:habitica_habit_tracker/screens/home.dart';
-import 'package:habitica_habit_tracker/screens/daily_checklist_screen.dart';
 import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
 import 'package:habitica_habit_tracker/screens/profile_screen.dart';
 import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
@@ -19,7 +18,6 @@ class _ShellScreenState extends State<ShellScreen> {
       body: IndexedStack(
         index: _tab,
         children: const [
-          HomeScreen(),
           DailyChecklistScreen(),
           GoalAddEditScreen(),
           DashboardScreen(),
@@ -34,11 +32,6 @@ class _ShellScreenState extends State<ShellScreen> {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.checklist_outlined),
-            selectedIcon: Icon(Icons.checklist),
-            label: 'Checklist',
           ),
            NavigationDestination(
             icon: Icon(Icons.edit_outlined),
