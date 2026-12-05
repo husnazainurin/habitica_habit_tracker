@@ -2,14 +2,153 @@ import 'package:flutter/material.dart';
 import 'package:habitica_habit_tracker/data/goals.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
 import 'package:habitica_habit_tracker/models/goal.dart';
-import 'package:intl/intl.dart';
 import 'package:habitica_habit_tracker/data/daily_logs.dart';
+import 'package:intl/intl.dart';
 
 class DailyChecklistScreen extends StatefulWidget {
   const DailyChecklistScreen({super.key});
 
   @override
   State<DailyChecklistScreen> createState() => _DailyChecklistScreen();
+}
+
+class _StreakHero extends StatelessWidget {
+  const _StreakHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.local_fire_department_sharp,
+            color: Theme.of(context).colorScheme.onSurface,
+            size: 52,
+          ),
+          Text(
+            '3',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.bold,
+              fontSize: 40,
+            ),
+          ),
+          Text(
+            'Current Streak',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: Theme.of(context).colorScheme.primary,
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // PROGRESS BAR ------------------------
+            Text(
+              'Today\'s progress',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // PROGRESS CARDS ---------------------
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 100,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Center(),
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                Expanded(
+                  child: Container(
+                    height: 100,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Center(),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 100,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Center(),
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                Expanded(
+                  child: Container(
+                    height: 100,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Center(),
+                  ),
+                ),
+              ],
+            ),
+
+            // PROGRESS CARDS --------------------------------
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _DailyChecklistScreen extends State<DailyChecklistScreen> {
@@ -26,211 +165,72 @@ class _DailyChecklistScreen extends State<DailyChecklistScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dailyLogs = _dailyLogs;
-    final goal = _goal;
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Daily Checklist')),
-
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // TARGETED GOAL SUMMARY CARD CONTAINER
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEDE9FE),
-                borderRadius: BorderRadius.circular(20),
-              ),
-
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.track_changes_rounded),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Targeted Goal',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEDE9FE),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Text('STREAK PLACEHOLDER'),
-                            ),
-
-                            DataTable(
-                              columns: const [
-                                DataColumn(label: Text('Habit')),
-                                DataColumn(label: Text('Target')),
-                              ],
-                              rows: [
-                                DataRow(
-                                  cells: [
-                                    const DataCell(Text('Water Intake')),
-                                    DataCell(
-                                      Text('${goal.waterTarget} glasses'),
-                                    ),
-                                  ],
-                                ),
-                                DataRow(
-                                  cells: [
-                                    const DataCell(Text('Sleep Hours')),
-                                    DataCell(Text('${goal.sleepTarget} hours')),
-                                  ],
-                                ),
-                                DataRow(
-                                  cells: [
-                                    const DataCell(Text('Exercise Days')),
-                                    DataCell(Text('${goal.exerciseDay} days')),
-                                  ],
-                                ),
-                                DataRow(
-                                  cells: [
-                                    const DataCell(Text('Cheat Days')),
-                                    DataCell(Text('${goal.cheatDay} days')),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      // APP BAR ---------------------------------------------------------------------------------------------------------
+      appBar: AppBar(
+        title: Text(
+          'Habitica',
+          style: Theme.of(context).textTheme.headlineLarge
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+        ),
+        actions: [
+          Padding(
+            padding: EdgeInsets.all(10),
+            child: CircleAvatar(
+              radius: 24,
+              backgroundImage: AssetImage('assets/profile_pic.jpg'),
             ),
+          ),
+        ],
+      ),
+      // APP BAR ---------------------------------------------------------------------------------------------------------
 
-            // DAILY RECORDS SECTION
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-              child: Row(
-                children: [
-                  Text(
-                    'Daily Records',
-                    style: Theme.of(context).textTheme.titleLarge,
+      // BODY ------------------------------------------------------------------------------------------------------------
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Hero Widget
+              _StreakHero(),
+
+              // Progress Summary Widget
+              _ProgressCard(),
+
+              // HISTORICAL DAILY LOGS ----------------------------------
+              Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Daily Log',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
-
-                  const Spacer(),
-
-                  Text(
-                    '${dailyLogs.length} days',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+                ),
               ),
-            ),
 
-            // DAILY RECORDS
-            ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              itemCount: dailyLogs.length,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-
-              itemBuilder: (context, index) {
-                final log = dailyLogs[index];
-
-                return Card(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-
-                    leading: CircleAvatar(
-                      backgroundColor: log.achieve
-                          ? Colors.green.withValues(alpha: 0.12)
-                          : Colors.red.withValues(alpha: 0.12),
-
-                      child: Icon(
-                        log.achieve
-                            ? Icons.check_circle_outline_rounded
-                            : Icons.highlight_off,
-                        color: log.achieve ? Colors.green : Colors.red,
-                      ),
-                    ),
-
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: _dailyLogs.length,
+                itemBuilder: (context, index) {
+                  return ListTile(
                     title: Text(
-                      '${DateFormat('EEEE').format(log.date)}, '
-                      '${DateFormat('dd/MM').format(log.date)}',
+                      DateFormat('EEEE, dd MMM').format(_dailyLogs[index].date),
                     ),
+                    subtitle: const Text('Daily progress'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  );
+                },
+              ),
 
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.water_drop,
-                            size: 20,
-                            color: log.waterGlasses >= goal.waterTarget
-                                ? Colors.blue
-                                : Colors.grey,
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          Icon(
-                            Icons.bedtime,
-                            size: 20,
-                            color: log.sleepHours >= goal.sleepTarget
-                                ? Colors.purple
-                                : Colors.grey,
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          Icon(
-                            Icons.fitness_center,
-                            size: 20,
-                            color: log.didExercise ? Colors.green : Colors.grey,
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          Icon(
-                            log.isNoSugar ? Icons.no_food : Icons.fastfood,
-                            size: 20,
-                            color: log.isNoSugar ? Colors.orange : Colors.grey,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${log.date.toString()} tapped'),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-          ],
+              // HISTORICAL DAILY LOGS ----------------------------------
+            ],
+          ),
         ),
       ),
+      // BODY ------------------------------------------------------------------------------------------------------------
     );
   }
 }
