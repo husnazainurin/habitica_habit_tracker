@@ -26,11 +26,9 @@ class Habitica extends StatelessWidget {
           onPrimary: Colors.white, // Text/icons on primary
           onPrimaryContainer: Color(0xFF6D2932),
 
-          secondary: Color(
-            0xFFC7B7A3,
-          ), // Secondary colour // Cards and surfaces
+          secondary: Color(0xFFC7B7A3,), // Secondary colour // Cards and surfaces
           onSecondary: Colors.white, // Text/icons on secondary
-          onSecondaryContainer: Color(0xFFE8D8C4),
+          onSecondaryContainer: Color.fromARGB(255, 255, 245, 233),
 
           error: Colors.red, // Error colour
         ),

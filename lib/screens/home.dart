@@ -13,7 +13,11 @@ class DailyChecklistScreen extends StatefulWidget {
 }
 
 class _StreakHero extends StatelessWidget {
-  const _StreakHero();
+  final int streakCount;
+  const _StreakHero(
+    this.streakCount
+  );
+  
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,7 @@ class _StreakHero extends StatelessWidget {
             size: 52,
           ),
           Text(
-            '3',
+            '$streakCount',
             style: TextStyle(
               color: Theme.of(context).colorScheme.primary,
               fontWeight: FontWeight.bold,
@@ -51,6 +55,28 @@ class _StreakHero extends StatelessWidget {
           const SizedBox(height: 12),
         ],
       ),
+    );
+  }
+}
+
+class _ProgressChildCard extends StatelessWidget {
+  final String element;
+  const _ProgressChildCard({
+    super.key,
+    this.element = 'null'
+  });
+
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 100,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.secondary,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(element),
     );
   }
 }
@@ -83,31 +109,11 @@ class _ProgressCard extends StatelessWidget {
             // PROGRESS CARDS ---------------------
             Row(
               children: [
-                Expanded(
-                  child: Container(
-                    height: 100,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Center(),
-                  ),
-                ),
+                Expanded(child: const _ProgressChildCard(element: 'Water')),
 
                 const SizedBox(width: 12),
 
-                Expanded(
-                  child: Container(
-                    height: 100,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Center(),
-                  ),
-                ),
+                Expanded(child: const _ProgressChildCard(element: 'Sleep')),
               ],
             ),
 
@@ -115,31 +121,11 @@ class _ProgressCard extends StatelessWidget {
 
             Row(
               children: [
-                Expanded(
-                  child: Container(
-                    height: 100,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Center(),
-                  ),
-                ),
+                Expanded(child: const _ProgressChildCard(element: 'Exercise')),
 
                 const SizedBox(width: 12),
 
-                Expanded(
-                  child: Container(
-                    height: 100,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Center(),
-                  ),
-                ),
+                Expanded(child: const _ProgressChildCard(element: 'Sugar')),
               ],
             ),
 
@@ -151,6 +137,7 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
+
 class _DailyChecklistScreen extends State<DailyChecklistScreen> {
   late List<DailyLog> _dailyLogs;
   late Goal _goal;
@@ -161,10 +148,20 @@ class _DailyChecklistScreen extends State<DailyChecklistScreen> {
 
     _dailyLogs = List.of(sampleDailyLogs);
     _goal = sampleGoal;
+      
   }
 
   @override
   Widget build(BuildContext context) {
+    int streakCounter = 0;
+    for (final log in _dailyLogs){
+      if(log.achieve){
+        streakCounter++;
+      }
+      else{
+        break;
+      }
+    }
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       // APP BAR ---------------------------------------------------------------------------------------------------------
@@ -193,7 +190,7 @@ class _DailyChecklistScreen extends State<DailyChecklistScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Hero Widget
-              _StreakHero(),
+              _StreakHero(streakCounter),
 
               // Progress Summary Widget
               _ProgressCard(),
@@ -216,6 +213,7 @@ class _DailyChecklistScreen extends State<DailyChecklistScreen> {
                 itemCount: _dailyLogs.length,
                 itemBuilder: (context, index) {
                   return ListTile(
+                    tileColor: index.isEven? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).colorScheme.primaryContainer ,
                     title: Text(
                       DateFormat('EEEE, dd MMM').format(_dailyLogs[index].date),
                     ),
