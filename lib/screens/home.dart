@@ -14,10 +14,7 @@ class DailyChecklistScreen extends StatefulWidget {
 
 class _StreakHero extends StatelessWidget {
   final int streakCount;
-  const _StreakHero(
-    this.streakCount
-  );
-  
+  const _StreakHero(this.streakCount);
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +49,16 @@ class _StreakHero extends StatelessWidget {
             ),
           ),
 
+          Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              streakCount == 0
+                  ? 'Start accomplishing now to create your momentum!'
+                  : 'Keep it up!',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+
           const SizedBox(height: 12),
         ],
       ),
@@ -61,11 +68,7 @@ class _StreakHero extends StatelessWidget {
 
 class _ProgressChildCard extends StatelessWidget {
   final String element;
-  const _ProgressChildCard({
-    super.key,
-    this.element = 'null'
-  });
-
+  const _ProgressChildCard({super.key, this.element = 'null'});
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +140,6 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
-
 class _DailyChecklistScreen extends State<DailyChecklistScreen> {
   late List<DailyLog> _dailyLogs;
   late Goal _goal;
@@ -148,39 +150,52 @@ class _DailyChecklistScreen extends State<DailyChecklistScreen> {
 
     _dailyLogs = List.of(sampleDailyLogs);
     _goal = sampleGoal;
-      
   }
 
   @override
   Widget build(BuildContext context) {
     int streakCounter = 0;
-    for (final log in _dailyLogs){
-      if(log.achieve){
+    for (final log in _dailyLogs) {
+      if (log.achieve) {
         streakCounter++;
-      }
-      else{
+      } else {
         break;
       }
     }
+
+    final shown = _dailyLogs.take(7).toList();
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      // APP BAR ---------------------------------------------------------------------------------------------------------
-      appBar: AppBar(
-        title: Text(
-          'Habitica',
-          style: Theme.of(context).textTheme.headlineLarge
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
-        ),
-        actions: [
-          Padding(
-            padding: EdgeInsets.all(10),
-            child: CircleAvatar(
-              radius: 24,
-              backgroundImage: AssetImage('assets/profile_pic.jpg'),
+
+      appBar: PreferredSize(
+        // Add your desired top margin (e.g., 20) to the standard toolbar height
+        preferredSize: const Size.fromHeight(kToolbarHeight + 20),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 20, left: 16, right: 16),
+          child: AppBar(
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             ),
+            title: Text(
+              'Habitica',
+              style: Theme.of(context).textTheme.headlineLarge
+                  ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+            ),
+            actions: [
+              Padding(
+                padding: EdgeInsets.all(10),
+                child: CircleAvatar(
+                  radius: 24,
+                  backgroundImage: AssetImage('assets/profile_pic.jpg'),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
+      // APP BAR ---------------------------------------------------------------------------------------------------------
+
       // APP BAR ---------------------------------------------------------------------------------------------------------
 
       // BODY ------------------------------------------------------------------------------------------------------------
@@ -198,29 +213,62 @@ class _DailyChecklistScreen extends State<DailyChecklistScreen> {
               // HISTORICAL DAILY LOGS ----------------------------------
               Padding(
                 padding: EdgeInsets.all(16),
-                child: Text(
-                  'Daily Log',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Daily Logs',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    TextButton(
+                      onPressed:(){
+                        Navigator.pushNamed(context, '/detail');
+                      },
+                      child: const Text(
+                        'View Dashboard',
+                        style: TextStyle(decoration: TextDecoration.underline),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
-              ListView.builder(
+              ListView.separated(
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: _dailyLogs.length,
+                itemCount: shown.length,
                 itemBuilder: (context, index) {
                   return ListTile(
-                    tileColor: index.isEven? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).colorScheme.primaryContainer ,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    leading: CircleAvatar(
+                      radius: 24,
+                      backgroundColor: Theme.of(context).colorScheme.secondary,
+                      child: Text(DateFormat('E').format(shown[index].date)),
+                    ),
+                    tileColor: Colors.white,
                     title: Text(
-                      DateFormat('EEEE, dd MMM').format(_dailyLogs[index].date),
+                      DateFormat('EEEE, dd MMM').format(shown[index].date),
                     ),
                     subtitle: const Text('Daily progress'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   );
                 },
+              ),
+
+              Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(
+                  child: Text(
+                    'View More',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(decoration: TextDecoration.underline),
+                  ),
+                ),
               ),
 
               // HISTORICAL DAILY LOGS ----------------------------------
