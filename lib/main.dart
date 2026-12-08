@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:habitica_habit_tracker/screens/daily_checklist_screen.dart';
 import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
 import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
 import 'package:habitica_habit_tracker/screens/home.dart';
@@ -18,13 +17,44 @@ class Habitica extends StatelessWidget {
     return MaterialApp(
       title: 'Habitica Habit Tracker',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        fontFamily: 'Segoe UI',
+
+        colorScheme: const ColorScheme.light(
+          surface: Color(0xFFfaf2f3),
+          onSurface: Color.fromARGB(255, 57, 23, 28),
+
+          primary: Color(0xFF561C24), // Primary colour
+          onPrimary: Colors.white, // Text/icons on primary
+          onPrimaryContainer: Color(0xFF6D2932),
+
+          secondary: Color(0xFFC7B7A3,), // Secondary colour // Cards and surfaces
+          onSecondary: Colors.white, // Text/icons on secondary
+          onSecondaryContainer: Color.fromARGB(255, 255, 245, 233),
+
+          error: Colors.red, // Error colour
+        ),
+
+        textTheme: const TextTheme(
+          // HEADINGS
+          headlineLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+          headlineMedium: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          headlineSmall: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+
+          // TITLES
+          titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+
+          // BODY TEXT
+          bodyLarge: TextStyle(fontSize: 16),
+          bodyMedium: TextStyle(fontSize: 14),
+          bodySmall: TextStyle(fontSize: 11, color: Colors.grey),
+        ),
       ),
       home: const ShellScreen(),
       routes: {
-        '/home': (context) => const HomeScreen(),
+        '/home': (context) => const DailyChecklistScreen(),
         '/profile': (context) => const ProfileScreen(),
-        '/daily_checklist': (context) => const DailyChecklistScreen(),
         '/add_edit': (context) => const GoalAddEditScreen(),
         '/detail': (context) => const DashboardScreen(),
       },
