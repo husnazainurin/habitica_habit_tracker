@@ -9,9 +9,7 @@ class GoalAddEditScreen extends StatefulWidget {
 }
 
 class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
-
-  // List of habits
-  List<Map<String, dynamic>> habits = [
+  final List<Map<String, dynamic>> habits = [
     {
       'name': 'Sleeping',
       'goal': '8 hours',
@@ -34,99 +32,136 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
     },
   ];
 
-  // Edit habit goal
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _deleteHabit(int index) async {
+  final habitName = habits[index]['name'] as String;
+
+  final confirmed = await confirmDelete(habitName);
+
+  if (confirmed == true && mounted) {
+    setState(() {
+      habits.removeAt(index);
+    });
+
+    _showMessage('Deleted "$habitName"');
+  }
+}
+
+  // EDIT HABIT GOAL
   void editGoal(int index) {
-    TextEditingController controller = TextEditingController(
-      text: habits[index]['goal'],
+    final controller = TextEditingController(
+      text: habits[index]['goal'] as String,
     );
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Edit Goal'),
+          title: Text('Edit ${habits[index]['name']}'),
           content: TextField(
             controller: controller,
+            autofocus: true,
             decoration: const InputDecoration(
+              labelText: 'Goal',
               hintText: 'Enter your new goal',
+              border: OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancel'),
             ),
-
-            TextButton(
+            FilledButton(
               onPressed: () {
-                setState(() {
-                  habits[index]['goal'] = controller.text;
-                });
+                final updated = controller.text.trim();
 
-                Navigator.pop(context);
+                if (updated.isNotEmpty) {
+                  setState(() {
+                    habits[index]['goal'] = updated;
+                  });
+
+                  Navigator.pop(dialogContext);
+                  _showMessage(
+                    'Updated ${habits[index]['name']} goal',
+                  );
+                }
               },
               child: const Text('Save'),
             ),
           ],
         );
       },
-    );
+    ).whenComplete(() => controller.dispose());
   }
 
-  // Add new habit
+  // ADD NEW HABIT
   void addHabit() {
-    TextEditingController nameController = TextEditingController();
-    TextEditingController goalController = TextEditingController();
+    final nameController = TextEditingController();
+    final goalController = TextEditingController();
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Add New Habit'),
-
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameController,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                  hintText: 'Habit name',
+                  labelText: 'Habit name',
+                  hintText: 'e.g. Read',
+                  border: OutlineInputBorder(),
                 ),
               ),
-
+              const SizedBox(height: 12),
               TextField(
                 controller: goalController,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                  hintText: 'Habit goal',
+                  labelText: 'Habit goal',
+                  hintText: 'e.g. 20 pages',
+                  border: OutlineInputBorder(),
                 ),
               ),
             ],
           ),
-
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancel'),
             ),
-
-            TextButton(
+            FilledButton(
               onPressed: () {
-                if (nameController.text.isNotEmpty &&
-                    goalController.text.isNotEmpty) {
+                final name = nameController.text.trim();
+                final goal = goalController.text.trim();
 
+                if (name.isNotEmpty && goal.isNotEmpty) {
                   setState(() {
                     habits.add({
-                      'name': nameController.text,
-                      'goal': goalController.text,
+                      'name': name,
+                      'goal': goal,
                       'icon': Icons.star,
                     });
                   });
 
-                  Navigator.pop(context);
+                  Navigator.pop(dialogContext);
+                  _showMessage('Added "$name"');
                 }
               },
               child: const Text('Add'),
@@ -134,31 +169,30 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
           ],
         );
       },
-    );
+    ).whenComplete(() {
+      nameController.dispose();
+      goalController.dispose();
+    });
   }
 
-  // Delete confirmation
-  Future<bool?> confirmDelete() {
+  // CONFIRM DELETE
+  Future<bool?> confirmDelete(String habitName) {
     return showDialog<bool>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Delete Habit?'),
-          content: const Text(
-            'Are you sure you want to delete this habit?',
-          ),
+          content: Text('Remove "$habitName" from your habits?'),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context, false);
-              },
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancel'),
             ),
-
             TextButton(
-              onPressed: () {
-                Navigator.pop(context, true);
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red,
+              ),
               child: const Text('Delete'),
             ),
           ],
@@ -170,69 +204,155 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-
       appBar: AppBar(
-        title: const Text('Add / Edit Habits'),
-      ),
-
-      body: ListView.builder(
-        itemCount: habits.length,
-
-        itemBuilder: (context, index) {
-
-          return Dismissible(
-            key: Key(habits[index]['name'] + index.toString()),
-
-            direction: DismissDirection.endToStart,
-
-            confirmDismiss: (direction) {
-              return confirmDelete();
-            },
-
-            onDismissed: (direction) {
-              setState(() {
-                habits.removeAt(index);
-              });
-            },
-
-            background: Container(
-              color: Colors.red,
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 20),
-              child: const Icon(
-                Icons.delete,
-                color: Colors.white,
-              ),
+        title: const Text('Manage Your Habits'),
+        centerTitle: false,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(35),
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: 16,
+              right: 16,
+              bottom: 10,
             ),
-
-            child: ListTile(
-              title: Text(
-                habits[index]['name'],
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+            child: Row(
+              children: [
+                const SizedBox(width: 6),
+                Text(
+                  'Swipe left or tap the delete icon to remove a habit.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade600,
+                  ),
                 ),
-              ),
-
-              subtitle: Text(habits[index]['goal']),
-
-              trailing: IconButton(
-                icon: Icon(
-                  habits[index]['icon'],
-                  size: 30,
-                ),
-
-                onPressed: () {
-                  editGoal(index);
-                },
-              ),
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
+      body: habits.isEmpty
+          ? const Center(
+              child: Text(
+                'No habits yet. Tap + to add one.',
+                style: TextStyle(fontSize: 16),
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+              itemCount: habits.length,
+              itemBuilder: (context, index) {
+                final habit = habits[index];
 
+                final String habitName =
+                    habit['name'] as String;
+                final String habitGoal =
+                    habit['goal'] as String;
+                final IconData habitIcon =
+                    habit['icon'] as IconData;
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Dismissible(
+                    key: ValueKey('${habitName}_$index'),
+                    direction: DismissDirection.endToStart,
+                    confirmDismiss: (_) =>
+                        confirmDelete(habitName),
+                    onDismissed: (_) {
+                      setState(() {
+                        habits.removeAt(index);
+                      });
+
+                      _showMessage('Deleted "$habitName"');
+                    },
+                    background: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade600,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      child: const Icon(
+                        Icons.delete_outline,
+                        color: Colors.white,
+                      ),
+                    ),
+                    child: Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .outlineVariant,
+                        ),
+                      ),
+                      child: ListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        leading: CircleAvatar(
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .secondaryContainer,
+                          child: Icon(
+                            habitIcon,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSecondaryContainer,
+                          ),
+                        ),
+                        title: Text(
+                          habitName,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(habitGoal),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Edit button
+                            IconButton(
+                              tooltip: 'Edit goal',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => editGoal(index),
+                            ),
+
+                            // Delete button
+                            IconButton(
+                              tooltip: 'Delete habit',
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.red,
+                              ),
+                              onPressed: () => _deleteHabit(index),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
       floatingActionButton: FloatingActionButton(
         onPressed: addHabit,
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+        tooltip: 'Add habit',
         child: const Icon(Icons.add),
       ),
     );
