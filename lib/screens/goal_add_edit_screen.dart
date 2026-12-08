@@ -106,75 +106,6 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
     ).whenComplete(() => controller.dispose());
   }
 
-  // ADD NEW HABIT
-  void addHabit() {
-    final nameController = TextEditingController();
-    final goalController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Add New Habit'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Habit name',
-                  hintText: 'e.g. Read',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: goalController,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Habit goal',
-                  hintText: 'e.g. 20 pages',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final name = nameController.text.trim();
-                final goal = goalController.text.trim();
-
-                if (name.isNotEmpty && goal.isNotEmpty) {
-                  setState(() {
-                    habits.add({
-                      'name': name,
-                      'goal': goal,
-                      'icon': Icons.star,
-                    });
-                  });
-
-                  Navigator.pop(dialogContext);
-                  _showMessage('Added "$name"');
-                }
-              },
-              child: const Text('Add'),
-            ),
-          ],
-        );
-      },
-    ).whenComplete(() {
-      nameController.dispose();
-      goalController.dispose();
-    });
-  }
-
   // CONFIRM DELETE
   Future<bool?> confirmDelete(String habitName) {
     return showDialog<bool>(
@@ -233,7 +164,7 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
       body: habits.isEmpty
           ? const Center(
               child: Text(
-                'No habits yet. Tap + to add one.',
+                'No habits to display.',
                 style: TextStyle(fontSize: 16),
               ),
             )
@@ -341,20 +272,6 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: addHabit,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-        tooltip: 'Add habit',
-        child: const Icon(Icons.add),
-      ),
     );
   }
 }
