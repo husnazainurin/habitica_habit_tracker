@@ -4,7 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    required this.isDarkMode,
+    required this.onThemeChanged,
+  });
+
+  final bool isDarkMode;
+  final ValueChanged<bool> onThemeChanged;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -143,9 +150,68 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final bmi = _calculateBmi();
 
     return Scaffold(
+      // Adding `drawer` automatically places the hamburger menu icon on the top-left of the AppBar
+      drawer: Drawer(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DrawerHeader(
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundImage: _avatarProvider(),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _nickname,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colorScheme.onPrimaryContainer,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (_fullName.isNotEmpty)
+                      Text(
+                        _fullName,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Text(
+                  'Appearance',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              SwitchListTile(
+                secondary: Icon(
+                  widget.isDarkMode ? Icons.dark_mode : Icons.light_mode,
+                ),
+                title: const Text('Dark Mode'),
+                subtitle: Text(widget.isDarkMode ? 'On' : 'Off'),
+                value: widget.isDarkMode,
+                onChanged: widget.onThemeChanged,
+              ),
+            ],
+          ),
+        ),
+      ),
       appBar: AppBar(
         title: const Text('My Profile'),
         centerTitle: true,
@@ -178,11 +244,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         borderRadius: BorderRadius.circular(20),
                         child: CircleAvatar(
                           radius: 17,
-                          backgroundColor: theme.colorScheme.primary,
+                          backgroundColor: colorScheme.primary,
                           child: Icon(
                             Icons.camera_alt,
                             size: 17,
-                            color: theme.colorScheme.onPrimary,
+                            color: colorScheme.onPrimary,
                           ),
                         ),
                       ),
@@ -346,7 +412,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _fullName,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.black54,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -354,7 +420,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade400),
+                  border: Border.all(color: colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
@@ -363,7 +429,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(
                       'Bio',
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: Colors.black54,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -375,7 +441,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  side: BorderSide(color: Colors.grey.shade300),
+                  side: BorderSide(color: colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Padding(
@@ -406,7 +472,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  side: BorderSide(color: Colors.grey.shade300),
+                  side: BorderSide(color: colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Padding(
@@ -445,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  side: BorderSide(color: Colors.grey.shade300),
+                  side: BorderSide(color: colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Padding(
@@ -468,7 +534,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         'Note: BMI is a basic estimate based on height and weight and does not account for body composition, muscle mass, or overall health.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.black54,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -491,12 +557,14 @@ class _DemoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labelColor = Theme.of(context).colorScheme.onSurfaceVariant;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.black54)),
+          Text(label, style: TextStyle(color: labelColor)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),

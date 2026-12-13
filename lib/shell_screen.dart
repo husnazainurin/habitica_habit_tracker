@@ -1,27 +1,39 @@
-import 'package:habitica_habit_tracker/screens/home.dart';
+import 'package:flutter/material.dart';
 import 'package:habitica_habit_tracker/screens/daily_checklist_screen.dart';
 import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
+import 'package:habitica_habit_tracker/screens/home.dart';
 import 'package:habitica_habit_tracker/screens/profile_screen.dart';
-import 'package:flutter/material.dart';
 
 class ShellScreen extends StatefulWidget {
-  const ShellScreen({super.key});
+  const ShellScreen({
+    super.key,
+    required this.isDarkMode,
+    required this.onThemeChanged,
+  });
+
+  final bool isDarkMode;
+  final ValueChanged<bool> onThemeChanged;
+
   @override
-  State<ShellScreen> createState() => _ShellScreenState();
+  State<ShellScreen> createState() => ShellScreenState();
 }
 
-class _ShellScreenState extends State<ShellScreen> {
+class ShellScreenState extends State<ShellScreen> {
   int _tab = 0;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: const [
-          HomeScreen(),
-          DailyChecklistScreen(),
-          DashboardScreen(),
-          ProfileScreen(),
+        children: [
+          const HomeScreen(),
+          const DailyChecklistScreen(),
+          const DashboardScreen(),
+          ProfileScreen(
+            isDarkMode: widget.isDarkMode,
+            onThemeChanged: widget.onThemeChanged,
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
