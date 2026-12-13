@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:habitica_habit_tracker/screens/daily_checklist_screen.dart';
+import 'package:habitica_habit_tracker/screens/home.dart';
 import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
 import 'package:habitica_habit_tracker/screens/home.dart';
 import 'package:habitica_habit_tracker/screens/profile_screen.dart';
+import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
+import 'package:flutter/material.dart';
 
 class ShellScreen extends StatefulWidget {
   const ShellScreen({
@@ -26,14 +27,11 @@ class ShellScreenState extends State<ShellScreen> {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: [
-          const HomeScreen(),
-          const DailyChecklistScreen(),
-          const DashboardScreen(),
-          ProfileScreen(
-            isDarkMode: widget.isDarkMode,
-            onThemeChanged: widget.onThemeChanged,
-          ),
+        children: const [
+          DailyChecklistScreen(),
+          GoalAddEditScreen(),
+          DashboardScreen(),
+          ProfileScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -45,10 +43,10 @@ class ShellScreenState extends State<ShellScreen> {
             selectedIcon: Icon(Icons.home),
             label: 'Home',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.checklist_outlined),
-            selectedIcon: Icon(Icons.checklist),
-            label: 'Checklist',
+           NavigationDestination(
+            icon: Icon(Icons.edit_outlined),
+            selectedIcon: Icon(Icons.edit),
+            label: 'Add/Edit',
           ),
           NavigationDestination(
             icon: Icon(Icons.analytics_outlined),
