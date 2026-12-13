@@ -5,23 +5,35 @@ import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
 import 'package:flutter/material.dart';
 
 class ShellScreen extends StatefulWidget {
-  const ShellScreen({super.key});
+  const ShellScreen({
+    super.key,
+    required this.isDarkMode,
+    required this.onThemeChanged,
+  });
+
+  final bool isDarkMode;
+  final ValueChanged<bool> onThemeChanged;
+
   @override
-  State<ShellScreen> createState() => _ShellScreenState();
+  State<ShellScreen> createState() => ShellScreenState();
 }
 
-class _ShellScreenState extends State<ShellScreen> {
+class ShellScreenState extends State<ShellScreen> {
   int _tab = 0;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: const [
+        children:[
           DailyChecklistScreen(),
           GoalAddEditScreen(),
           DashboardScreen(),
-          ProfileScreen(),
+          ProfileScreen(
+            isDarkMode: widget.isDarkMode,
+            onThemeChanged: widget.onThemeChanged,
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
