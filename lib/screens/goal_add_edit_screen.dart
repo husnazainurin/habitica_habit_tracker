@@ -1,277 +1,498 @@
 
 import 'package:flutter/material.dart';
+import 'package:habitica_habit_tracker/data/goals.dart';
 
 class GoalAddEditScreen extends StatefulWidget {
   const GoalAddEditScreen({super.key});
 
   @override
-  State<GoalAddEditScreen> createState() => _GoalAddEditScreenState();
+  State<GoalAddEditScreen> createState() =>
+      _GoalAddEditScreenState();
 }
 
-class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
-  final List<Map<String, dynamic>> habits = [
-    {
-      'name': 'Sleeping',
-      'goal': '8 hours',
-      'icon': Icons.bedtime,
-    },
-    {
-      'name': 'Water',
-      'goal': '2500 ml',
-      'icon': Icons.water_drop,
-    },
-    {
-      'name': 'Workout',
-      'goal': '1 hour',
-      'icon': Icons.fitness_center,
-    },
-    {
-      'name': 'Cut sugar',
-      'goal': 'Reduce sugar intake',
-      'icon': Icons.cake,
-    },
+class _GoalAddEditScreenState
+    extends State<GoalAddEditScreen> {
+
+  late double sleepTarget;
+  late int waterTarget;
+
+  late List<int> workoutDays;
+  late List<int> cutSugarDays;
+
+  // Monday = 0, Sunday = 6
+  final List<String> weekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
   ];
 
-  void _showMessage(String message) {
-    if (!mounted) return;
+  @override
+  void initState() {
+    super.initState();
 
+    // Get the initial values from sampleGoal.
+    sleepTarget = sampleGoal.sleepTarget;
+    waterTarget = sampleGoal.waterTarget;
+
+    workoutDays = List<int>.from(sampleGoal.exerciseDay);
+    cutSugarDays = List<int>.from(sampleGoal.cheatDay);
+
+    workoutDays.sort();
+    cutSugarDays.sort();
+  }
+
+  // Display a message at the bottom of the screen.
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  // Confirm before deleting an individual day.
+  Future<bool?> _confirmDelete(String day) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove Day'),
+        content: Text(
+          'Are you sure you want to remove $day?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context, false);
+            },
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context, true);
+            },
+            child: const Text('Remove'),
+          ),
+        ],
       ),
     );
   }
 
-  Future<void> _deleteHabit(int index) async {
-  final habitName = habits[index]['name'] as String;
+  // Edit sleeping or water target.
+  Future<void> _editTarget({
+    required String habitName,
+    required String currentValue,
+    required String unit,
+    required bool isInteger,
+  }) async {
 
-  final confirmed = await confirmDelete(habitName);
-
-  if (confirmed == true && mounted) {
-    setState(() {
-      habits.removeAt(index);
-    });
-
-    _showMessage('Deleted "$habitName"');
-  }
-}
-
-  // EDIT HABIT GOAL
-  void editGoal(int index) {
     final controller = TextEditingController(
-      text: habits[index]['goal'] as String,
+      text: currentValue,
     );
 
-    showDialog(
+    final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text('Edit ${habits[index]['name']}'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Goal',
-              hintText: 'Enter your new goal',
-              border: OutlineInputBorder(),
-            ),
+      builder: (context) => AlertDialog(
+        title: Text('Edit $habitName'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: !isInteger,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final updated = controller.text.trim();
+          decoration: InputDecoration(
+            labelText: 'Daily Goal',
+            suffixText: unit,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final value = controller.text.trim();
 
-                if (updated.isNotEmpty) {
-                  setState(() {
-                    habits[index]['goal'] = updated;
-                  });
+              final valid = isInteger
+                  ? (int.tryParse(value) ?? 0) > 0
+                  : (double.tryParse(value) ?? 0) > 0;
 
-                  Navigator.pop(dialogContext);
-                  _showMessage(
-                    'Updated ${habits[index]['name']} goal',
-                  );
-                }
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    ).whenComplete(() => controller.dispose());
+              if (!valid) {
+                return;
+              }
+
+              Navigator.pop(context, value);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      if (habitName == 'Sleeping') {
+        sleepTarget = double.parse(result);
+      } else if (habitName == 'Water') {
+        waterTarget = int.parse(result);
+      }
+    });
+
+    _showMessage('$habitName goal updated');
   }
 
-  // CONFIRM DELETE
-  Future<bool?> confirmDelete(String habitName) {
-    return showDialog<bool>(
+  // Edit workout or cut-sugar days.
+  Future<void> _editDays({
+    required String habitName,
+    required List<int> currentDays,
+  }) async {
+
+    List<int> selectedDays = List<int>.from(currentDays);
+
+    final result = await showDialog<List<int>>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Delete Habit?'),
-          content: Text('Remove "$habitName" from your habits?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.red,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+
+            return AlertDialog(
+              title: Text('Edit $habitName Days'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: ListView(
+                  shrinkWrap: true,
+                  children: List.generate(7, (index) {
+
+                    return CheckboxListTile(
+                      title: Text(weekdays[index]),
+                      value: selectedDays.contains(index),
+                      onChanged: (checked) {
+                        setDialogState(() {
+                          if (checked == true) {
+                            selectedDays.add(index);
+                          } else {
+                            selectedDays.remove(index);
+                          }
+
+                          selectedDays.sort();
+                        });
+                      },
+                    );
+                  }),
+                ),
               ),
-              child: const Text('Delete'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(
+                      context,
+                      selectedDays,
+                    );
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
         );
       },
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      if (habitName == 'Workout') {
+        workoutDays = result;
+      } else {
+        cutSugarDays = result;
+      }
+    });
+
+    _showMessage('$habitName days updated');
+  }
+
+  // Display one individual day.
+  // Only this widget can be swiped to delete.
+  Widget _buildDayTile({
+    required int dayIndex,
+    required String habitName,
+    required List<int> dayList,
+  }) {
+
+    final dayName = weekdays[dayIndex];
+    final colors = Theme.of(context).colorScheme;
+
+    return Dismissible(
+      key: ValueKey('$habitName-$dayIndex'),
+
+      direction: DismissDirection.endToStart,
+
+      confirmDismiss: (direction) async {
+        return await _confirmDelete(dayName);
+      },
+
+      onDismissed: (direction) {
+        setState(() {
+          dayList.remove(dayIndex);
+        });
+
+        _showMessage('$dayName removed from $habitName');
+      },
+
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        decoration: BoxDecoration(
+          color: colors.error,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          Icons.delete,
+          color: colors.onError,
+        ),
+      ),
+
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: ListTile(
+          dense: true,
+          leading: Icon(
+            Icons.calendar_today,
+            color: colors.onSurface,
+          ),
+          title: Text(dayName),
+        ),
+      ),
+    );
+  }
+
+  // Display the list of fixed days.
+  Widget _buildDaysList({
+    required String habitName,
+    required List<int> days,
+  }) {
+
+    if (days.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: Text(
+          'No days selected. Tap edit to add days.',
+          style: TextStyle(fontSize: 13),
+        ),
+      );
+    }
+
+    return Column(
+      children: days.map((day) {
+        return _buildDayTile(
+          dayIndex: day,
+          habitName: habitName,
+          dayList: days,
+        );
+      }).toList(),
+    );
+  }
+
+  // Reusable habit card.
+  Widget _buildHabitCard({
+    required String name,
+    required IconData icon,
+    required String goal,
+    required VoidCallback onEdit,
+    List<int>? days,
+  }) {
+
+    final colors = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            Row(
+              children: [
+
+                CircleAvatar(
+                  backgroundColor: colors.secondaryContainer,
+                  child: Icon(
+                    icon,
+                    color: colors.onSecondaryContainer,
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        goal,
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Edit button.
+                IconButton(
+                  icon: Icon(
+                    Icons.edit,
+                    color: colors.onSurface,
+                  ),
+                  onPressed: onEdit,
+                  tooltip: 'Edit $name',
+                ),
+              ],
+            ),
+
+            // Display fixed days if this habit has them.
+            if (days != null) ...[
+              const Divider(height: 20),
+
+              Text(
+                'Fixed Days',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.onSurface,
+                ),
+              ),
+
+              const SizedBox(height: 6),
+
+              _buildDaysList(
+                habitName: name,
+                days: days,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manage Your Habits'),
-        centerTitle: false,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(35),
-          child: Padding(
-            padding: const EdgeInsets.only(
-              left: 16,
-              right: 16,
-              bottom: 10,
+      ),
+
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            const Text(
+              'Swipe left on a selected day to remove it.',
+              style: TextStyle(fontSize: 14),
             ),
-            child: Row(
-              children: [
-                const SizedBox(width: 6),
-                Text(
-                  'Swipe left or tap the delete icon to remove a habit.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
+
+            const SizedBox(height: 8),
+
+            Expanded(
+              child: ListView(
+                children: [
+
+                  // 1. Sleeping
+                  _buildHabitCard(
+                    name: 'Sleeping',
+                    icon: Icons.bedtime,
+                    goal: '$sleepTarget hours',
+                    onEdit: () {
+                      _editTarget(
+                        habitName: 'Sleeping',
+                        currentValue: sleepTarget.toString(),
+                        unit: 'hours',
+                        isInteger: false,
+                      );
+                    },
                   ),
-                ),
-              ],
+
+                  // 2. Water
+                  _buildHabitCard(
+                    name: 'Water',
+                    icon: Icons.water_drop,
+                    goal: '$waterTarget glasses',
+                    onEdit: () {
+                      _editTarget(
+                        habitName: 'Water',
+                        currentValue: waterTarget.toString(),
+                        unit: 'glasses',
+                        isInteger: true,
+                      );
+                    },
+                  ),
+
+                  // 3. Workout
+                  _buildHabitCard(
+                    name: 'Workout',
+                    icon: Icons.fitness_center,
+                    goal: '${workoutDays.length} selected days',
+                    days: workoutDays,
+                    onEdit: () {
+                      _editDays(
+                        habitName: 'Workout',
+                        currentDays: workoutDays,
+                      );
+                    },
+                  ),
+
+                  // 4. Cut Sugar
+                  _buildHabitCard(
+                    name: 'Cut Sugar',
+                    icon: Icons.cake,
+                    goal: '${cutSugarDays.length} selected days',
+                    days: cutSugarDays,
+                    onEdit: () {
+                      _editDays(
+                        habitName: 'Cut Sugar',
+                        currentDays: cutSugarDays,
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
-      body: habits.isEmpty
-          ? const Center(
-              child: Text(
-                'No habits to display.',
-                style: TextStyle(fontSize: 16),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-              itemCount: habits.length,
-              itemBuilder: (context, index) {
-                final habit = habits[index];
-
-                final String habitName =
-                    habit['name'] as String;
-                final String habitGoal =
-                    habit['goal'] as String;
-                final IconData habitIcon =
-                    habit['icon'] as IconData;
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Dismissible(
-                    key: ValueKey('${habitName}_$index'),
-                    direction: DismissDirection.endToStart,
-                    confirmDismiss: (_) =>
-                        confirmDelete(habitName),
-                    onDismissed: (_) {
-                      setState(() {
-                        habits.removeAt(index);
-                      });
-
-                      _showMessage('Deleted "$habitName"');
-                    },
-                    background: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade600,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      child: const Icon(
-                        Icons.delete_outline,
-                        color: Colors.white,
-                      ),
-                    ),
-                    child: Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .outlineVariant,
-                        ),
-                      ),
-                      child: ListTile(
-                        contentPadding:
-                            const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        leading: CircleAvatar(
-                          backgroundColor: Theme.of(context)
-                              .colorScheme
-                              .secondaryContainer,
-                          child: Icon(
-                            habitIcon,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSecondaryContainer,
-                          ),
-                        ),
-                        title: Text(
-                          habitName,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(habitGoal),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Edit button
-                            IconButton(
-                              tooltip: 'Edit goal',
-                              icon: const Icon(Icons.edit_outlined),
-                              onPressed: () => editGoal(index),
-                            ),
-
-                            // Delete button
-                            IconButton(
-                              tooltip: 'Delete habit',
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
-                              ),
-                              onPressed: () => _deleteHabit(index),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
     );
   }
 }
