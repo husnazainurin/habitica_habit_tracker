@@ -287,7 +287,15 @@ class _BooleanBarChartCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Spacer(),
+                const Icon(Icons.check_circle_outline, color: Colors.teal),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Weekly Habits',
+                    style: Theme.of(context).textTheme.titleMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 IconButton(
                   icon: const Icon(Icons.chevron_left),
                   onPressed: onPreviousMonth,
@@ -428,95 +436,6 @@ class _LegendItem extends StatelessWidget {
         const SizedBox(width: 6),
         Text(label, style: const TextStyle(fontSize: 12)),
       ],
-    );
-  }
-}
-
-class _StyledLineChart extends StatelessWidget {
-  final double height;
-  final double maxY;
-  final double yInterval;
-  final double xInterval;
-  final List<String> bottomLabels;
-  final double bottomFontSize;
-  final String Function(LineBarSpot spot) tooltipText;
-  final List<LineChartBarData> lineBarsData;
-
-  const _StyledLineChart({
-    required this.height,
-    required this.maxY,
-    required this.yInterval,
-    required this.xInterval,
-    required this.bottomLabels,
-    this.bottomFontSize = 11,
-    required this.tooltipText,
-    required this.lineBarsData,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: LineChart(
-        LineChartData(
-          minY: 0,
-          maxY: maxY,
-          gridData: const FlGridData(show: true, drawVerticalLine: false),
-          borderData: FlBorderData(show: false),
-          lineTouchData: LineTouchData(
-            touchTooltipData: LineTouchTooltipData(
-              getTooltipItems: (touchedSpots) => touchedSpots
-                  .map(
-                    (s) => LineTooltipItem(
-                      tooltipText(s),
-                      const TextStyle(color: Colors.white),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            rightTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 32,
-                interval: yInterval,
-                getTitlesWidget: (value, meta) => Text(
-                  value.toInt().toString(),
-                  style: const TextStyle(fontSize: 11),
-                ),
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 28,
-                interval: xInterval,
-                getTitlesWidget: (value, meta) {
-                  final idx = value.toInt();
-                  if (idx < 0 || idx >= bottomLabels.length) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      bottomLabels[idx],
-                      style: TextStyle(fontSize: bottomFontSize),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          lineBarsData: lineBarsData,
-        ),
-      ),
     );
   }
 }
