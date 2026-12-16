@@ -15,35 +15,39 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   TimeRange _selectedRange = TimeRange.week;
   late DateTime _selectedMonth;
+  late final List<DailyLog> _sortedLogs;
 
   @override
   void initState() {
     super.initState();
     if (sampleDailyLogs.isNotEmpty) {
-      final sorted = List<DailyLog>.from(sampleDailyLogs)
+      _sortedLogs = List<DailyLog>.from(sampleDailyLogs)
         ..sort((a, b) => a.date.compareTo(b.date));
-      _selectedMonth = DateTime(sorted.last.date.year, sorted.last.date.month);
-    } else {
-      final now = DateTime.now();
-      _selectedMonth = DateTime(now.year, now.month);
+
+      if(_sortedLogs.isNotEmpty){
+        
+        _selectedMonth = DateTime(_sortedLogs.last.date.year, _sortedLogs.last.date.month);
+      } 
+      else{
+        final now = DateTime.now();
+        _selectedMonth = DateTime(now.year, now.month);
+      }
     }
   }
+  
 
-  /// Sorts sampleDailyLogs chronologically and builds spots + X-axis labels for Water & Sleep
   ({List<FlSpot> waterSpots, List<FlSpot> sleepSpots, List<String> labels})
       _buildChartData() {
-    final sortedLogs = List<DailyLog>.from(sampleDailyLogs)
-      ..sort((a, b) => a.date.compareTo(b.date));
 
-    if (sortedLogs.isEmpty) {
+    if (_sortedLogs.isEmpty) {
       return (waterSpots: [], sleepSpots: [], labels: []);
     }
 
     if (_selectedRange == TimeRange.week) {
       const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      final recent = sortedLogs.length >= 7
-          ? sortedLogs.sublist(sortedLogs.length - 7)
-          : sortedLogs;
+      final recent = _sortedLogs.length >= 7
+          ? _sortedLogs.sublist(_sortedLogs.length - 7)
+          : _sortedLogs;
 
       return (
         waterSpots: [
@@ -61,9 +65,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     // TimeRange.month
-    final recent = sortedLogs.length >= 30
-        ? sortedLogs.sublist(sortedLogs.length - 30)
-        : sortedLogs;
+    final recent = _sortedLogs.length >= 30
+        ? _sortedLogs.sublist(_sortedLogs.length - 30)
+        : _sortedLogs;
 
     return (
       waterSpots: [
