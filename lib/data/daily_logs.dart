@@ -1,8 +1,6 @@
 import 'package:habitica_habit_tracker/models/daily_log.dart';
 
 final List<DailyLog> sampleLogs = [
-  // ==================== DECEMBER 2026 ====================
-  // Week 3 (Dec 15 - Dec 16)
   DailyLog(
     date: DateTime(2026, 12, 16),
     numHabit: 4,
