@@ -1,7 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:habitica_habit_tracker/data/daily_logs.dart';
+import 'package:habitica_habit_tracker/data/habits.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
+import 'package:habitica_habit_tracker/models/habit.dart';
 
 enum TimeRange { week, month }
 
@@ -19,14 +21,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void initState() {
-    //Sort the Logs by date to ensure they are in chronological order
     super.initState();
-    _sortedLogs = List<DailyLog>.from(sampleDailyLogs)
+    // Note: matches 'samplLogs' variable name from your daily_logs.dart
+    _sortedLogs = List<DailyLog>.from(sampleLogs)
       ..sort((a, b) => a.date.compareTo(b.date));
 
-    final latest = _sortedLogs.isNotEmpty
-        ? _sortedLogs.last.date
-        : DateTime.now();
+    final latest =
+        _sortedLogs.isNotEmpty ? _sortedLogs.last.date : DateTime.now();
     _selectedMonth = DateTime(latest.year, latest.month);
   }
 
@@ -39,11 +40,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  //Prepare (x,y) and labels for Water Intake and Sleep Chart
-  ({List<FlSpot> waterSpots, List<FlSpot> sleepSpots, List<String> labels})
-  _buildChartData() {
+  /// Builds daily completed habit counts & labels for the Week/Month overview line chart
+  ({List<FlSpot> completionSpots, List<String> labels}) _buildOverviewData() {
     if (_sortedLogs.isEmpty) {
-      return (waterSpots: [], sleepSpots: [], labels: []);
+      return (completionSpots: [], labels: []);
     }
 
     final isWeek = _selectedRange == TimeRange.week;
@@ -55,13 +55,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     return (
-      waterSpots: [
+      completionSpots: [
         for (int i = 0; i < recent.length; i++)
-          FlSpot(i.toDouble(), recent[i].waterGlasses.toDouble()),
-      ],
-      sleepSpots: [
-        for (int i = 0; i < recent.length; i++)
-          FlSpot(i.toDouble(), recent[i].sleepHours),
+          FlSpot(
+            i.toDouble(),
+            recent[i].habitHistory.where((done) => done).length.toDouble(),
+          ),
       ],
       labels: [
         for (final log in recent)
@@ -72,38 +71,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Filters logs by _selectedMonth and counts weekly true days (Week 1 - Week 4)
-  ({List<int> noSugarCounts, List<int> exerciseCounts})
-  _buildBooleanChartData() {
+  /// Counts how many days habit at [habitIndex] was completed in Week 1-4 of _selectedMonth
+  List<int> _buildWeeklyHabitCounts(int habitIndex) {
     final monthLogs = _sortedLogs.where(
       (log) =>
           log.date.year == _selectedMonth.year &&
           log.date.month == _selectedMonth.month,
     );
 
-    final noSugarCounts = [0, 0, 0, 0];
-    final exerciseCounts = [0, 0, 0, 0];
+    final weeklyCounts = [0, 0, 0, 0];
 
     for (final log in monthLogs) {
       final weekIndex = ((log.date.day - 1) ~/ 7).clamp(0, 3);
-      if (log.isNoSugar) noSugarCounts[weekIndex]++;
-      if (log.didExercise) exerciseCounts[weekIndex]++;
+      if (habitIndex < log.habitHistory.length && log.habitHistory[habitIndex]) {
+        weeklyCounts[weekIndex]++;
+      }
     }
-    return (noSugarCounts: noSugarCounts, exerciseCounts: exerciseCounts);
+    return weeklyCounts;
   }
 
-  //Draw main screen layout: the toggle button and thrree chart card stacked vertically
   @override
   Widget build(BuildContext context) {
-    final chartData = _buildChartData();
-    final boolData = _buildBooleanChartData();
+    final overviewData = _buildOverviewData();
+    final maxHabits =
+        sampleHabits.isEmpty ? 1.0 : sampleHabits.length.toDouble();
 
     return Scaffold(
       appBar: AppBar(title: const Text('My Life in Progress')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Week / Month Toggle
+          // 1. Week / Month Toggle for Daily Overview
           SegmentedButton<TimeRange>(
             segments: const [
               ButtonSegment(value: TimeRange.week, label: Text('Week')),
@@ -114,66 +112,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
               setState(() => _selectedRange = newSelection.first);
             },
           ),
+          const SizedBox(height: 16),
+
+          // 2. Overall Daily Habits Completed Line Chart
+          _OverviewLineChartCard(
+            spots: overviewData.completionSpots,
+            labels: overviewData.labels,
+            maxY: maxHabits,
+            range: _selectedRange,
+          ),
           const SizedBox(height: 20),
 
-          // Water Intake Line Chart
-          _MetricLineChartCard(
-            title: 'Water Intake',
-            unit: 'glasses',
-            icon: Icons.water_drop,
-            color: Colors.blue,
-            maxY: 12,
-            spots: chartData.waterSpots,
-            labels: chartData.labels,
-            range: _selectedRange,
-          ),
-          const SizedBox(height: 16),
-
-          // Sleep Hours Line Chart
-          _MetricLineChartCard(
-            title: 'Sleep Hours',
-            unit: 'hrs',
-            icon: Icons.bedtime,
-            color: Colors.indigo,
-            maxY: 12,
-            spots: chartData.sleepSpots,
-            labels: chartData.labels,
-            range: _selectedRange,
-          ),
-          const SizedBox(height: 16),
-
-          // Monthly Boolean Habits Line Chart (Week 1 - Week 4)
-          _BooleanBarChartCard(
+          // 3. Shared Month Selector Header for all Habit Bar Charts
+          _MonthSelectorHeader(
             selectedMonth: _selectedMonth,
             onPreviousMonth: () => _changeMonth(-1),
             onNextMonth: () => _changeMonth(1),
-            noSugarCounts: boolData.noSugarCounts,
-            exerciseCounts: boolData.exerciseCounts,
           ),
+          const SizedBox(height: 12),
+
+          // 4. Dynamic Horizontal Bar Chart Card for EVERY habit in sampleHabits
+          for (int h = 0; h < sampleHabits.length; h++) ...[
+            _HabitHorizontalBarCard(
+              habit: sampleHabits[h],
+              weeklyCounts: _buildWeeklyHabitCounts(h),
+            ),
+            const SizedBox(height: 16),
+          ],
         ],
       ),
     );
   }
 }
 
-class _MetricLineChartCard extends StatelessWidget {
-  final String title;
-  final String unit;
-  final IconData icon;
-  final Color color;
-  final double maxY;
+/// Top overview card showing how many habits were completed per day
+class _OverviewLineChartCard extends StatelessWidget {
   final List<FlSpot> spots;
   final List<String> labels;
+  final double maxY;
   final TimeRange range;
 
-  const _MetricLineChartCard({
-    required this.title,
-    required this.unit,
-    required this.icon,
-    required this.color,
-    required this.maxY,
+  const _OverviewLineChartCard({
     required this.spots,
     required this.labels,
+    required this.maxY,
     required this.range,
   });
 
@@ -196,152 +178,46 @@ class _MetricLineChartCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, color: color),
+                const Icon(Icons.insights_rounded, color: Colors.teal),
                 const SizedBox(width: 8),
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Daily Habits Completed',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const Spacer(),
                 Text(
-                  'Avg: ${avg.toStringAsFixed(1)} $unit',
-                  style: Theme.of(context).textTheme.labelLarge
-                      ?.copyWith(color: color, fontWeight: FontWeight.bold),
+                  'Avg: ${avg.toStringAsFixed(1)} / ${maxY.toInt()}',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Colors.teal,
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _StyledLineChart(
-              height: 200,
-              maxY: maxY,
-              yInterval: 3,
-              xInterval: xInterval,
-              bottomLabels: labels,
-              bottomFontSize: 10,
-              tooltipText: (spot) {
-                final idx = spot.x.toInt();
-                final label = (idx >= 0 && idx < labels.length)
-                    ? labels[idx]
-                    : '';
-                return '$label: ${spot.y} $unit';
-              },
-              lineBarsData: [
-                LineChartBarData(
-                  spots: spots,
-                  isCurved: true,
-                  preventCurveOverShooting: true,
-                  color: color,
-                  barWidth: 3,
-                  dotData: const FlDotData(show: true),
-                  belowBarData: BarAreaData(
-                    show: true,
-                    color: color.withValues(alpha: 0.15),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BooleanBarChartCard extends StatelessWidget {
-  final DateTime selectedMonth;
-  final VoidCallback onPreviousMonth;
-  final VoidCallback onNextMonth;
-  final List<int> noSugarCounts;
-  final List<int> exerciseCounts;
-
-  const _BooleanBarChartCard({
-    required this.selectedMonth,
-    required this.onPreviousMonth,
-    required this.onNextMonth,
-    required this.noSugarCounts,
-    required this.exerciseCounts,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const monthNames = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    const weekLabels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
-    const habitNames = ['No Sugar Intake', 'Did Exercise'];
-
-    return Card(
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.check_circle_outline, color: Colors.teal),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Weekly Habits',
-                    style: Theme.of(context).textTheme.titleMedium,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: onPreviousMonth,
-                  visualDensity: VisualDensity.compact,
-                ),
-                Text(
-                  '${monthNames[selectedMonth.month - 1]} ${selectedMonth.year}',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: onNextMonth,
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            Wrap(
-              spacing: 16,
-              children: [
-                _LegendItem(color: Colors.pinkAccent, label: habitNames[0]),
-                _LegendItem(color: Colors.orange, label: habitNames[1]),
               ],
             ),
             const SizedBox(height: 20),
             SizedBox(
-              height: 220,
-              child: BarChart(
-                BarChartData(
+              height: 190,
+              child: LineChart(
+                LineChartData(
                   minY: 0,
-                  maxY: 7,
+                  maxY: maxY,
                   gridData: const FlGridData(
                     show: true,
                     drawVerticalLine: false,
                   ),
                   borderData: FlBorderData(show: false),
-                  barTouchData: BarTouchData(
-                    touchTooltipData: BarTouchTooltipData(
-                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                        final name = habitNames[rodIndex];
-                        return BarTooltipItem(
-                          '$name: ${rod.toY.toInt()} days',
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipItems: (touchedSpots) => touchedSpots.map((s) {
+                        final idx = s.x.toInt();
+                        final label = (idx >= 0 && idx < labels.length)
+                            ? labels[idx]
+                            : '';
+                        return LineTooltipItem(
+                          '$label: ${s.y.toInt()}/${maxY.toInt()} habits',
                           const TextStyle(color: Colors.white),
                         );
-                      },
+                      }).toList(),
                     ),
                   ),
                   titlesData: FlTitlesData(
@@ -354,10 +230,10 @@ class _BooleanBarChartCard extends StatelessWidget {
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 32,
+                        reservedSize: 28,
                         interval: 1,
                         getTitlesWidget: (value, meta) => Text(
-                          '${value.toInt()}d',
+                          value.toInt().toString(),
                           style: const TextStyle(fontSize: 11),
                         ),
                       ),
@@ -366,46 +242,36 @@ class _BooleanBarChartCard extends StatelessWidget {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 28,
+                        interval: xInterval,
                         getTitlesWidget: (value, meta) {
                           final idx = value.toInt();
-                          if (idx < 0 || idx >= weekLabels.length) {
+                          if (idx < 0 || idx >= labels.length) {
                             return const SizedBox.shrink();
                           }
                           return Padding(
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(
-                              weekLabels[idx],
-                              style: const TextStyle(fontSize: 11),
+                              labels[idx],
+                              style: const TextStyle(fontSize: 10),
                             ),
                           );
                         },
                       ),
                     ),
                   ),
-                  barGroups: [
-                    for (int w = 0; w < 4; w++)
-                      BarChartGroupData(
-                        x: w,
-                        barsSpace: 4, // Gap between the two side-by-side bars
-                        barRods: [
-                          BarChartRodData(
-                            toY: noSugarCounts[w].clamp(0, 7).toDouble(),
-                            color: Colors.pinkAccent,
-                            width: 12,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(4),
-                            ),
-                          ),
-                          BarChartRodData(
-                            toY: exerciseCounts[w].clamp(0, 7).toDouble(),
-                            color: Colors.orange,
-                            width: 12,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(4),
-                            ),
-                          ),
-                        ],
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots,
+                      isCurved: true,
+                      preventCurveOverShooting: true,
+                      color: Colors.teal,
+                      barWidth: 3,
+                      dotData: const FlDotData(show: true),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: Colors.teal.withValues(alpha: 0.15),
                       ),
+                    ),
                   ],
                 ),
               ),
@@ -417,112 +283,137 @@ class _BooleanBarChartCard extends StatelessWidget {
   }
 }
 
-class _LegendItem extends StatelessWidget {
-  final Color color;
-  final String label;
+/// Shared month switcher controlling all individual habit cards below it
+class _MonthSelectorHeader extends StatelessWidget {
+  final DateTime selectedMonth;
+  final VoidCallback onPreviousMonth;
+  final VoidCallback onNextMonth;
 
-  const _LegendItem({required this.color, required this.label});
+  const _MonthSelectorHeader({
+    required this.selectedMonth,
+    required this.onPreviousMonth,
+    required this.onNextMonth,
+  });
 
   @override
   Widget build(BuildContext context) {
+    const monthNames = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        Text(
+          'Habit Breakdown',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
         ),
-        const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 12)),
+        const Spacer(),
+        IconButton(
+          icon: const Icon(Icons.chevron_left),
+          onPressed: onPreviousMonth,
+          visualDensity: VisualDensity.compact,
+        ),
+        Text(
+          '${monthNames[selectedMonth.month - 1]} ${selectedMonth.year}',
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+        IconButton(
+          icon: const Icon(Icons.chevron_right),
+          onPressed: onNextMonth,
+          visualDensity: VisualDensity.compact,
+        ),
       ],
     );
   }
 }
 
-class _StyledLineChart extends StatelessWidget {
-  final double height;
-  final double maxY;
-  final double yInterval;
-  final double xInterval;
-  final List<String> bottomLabels;
-  final double bottomFontSize;
-  final String Function(LineBarSpot spot) tooltipText;
-  final List<LineChartBarData> lineBarsData;
+/// Horizontal bar chart card for a single dynamic Habit (Week 1 - Week 4)
+class _HabitHorizontalBarCard extends StatelessWidget {
+  final Habit habit;
+  final List<int> weeklyCounts;
 
-  const _StyledLineChart({
-    required this.height,
-    required this.maxY,
-    required this.yInterval,
-    required this.xInterval,
-    required this.bottomLabels,
-    this.bottomFontSize = 11,
-    required this.tooltipText,
-    required this.lineBarsData,
+  const _HabitHorizontalBarCard({
+    required this.habit,
+    required this.weeklyCounts,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: LineChart(
-        LineChartData(
-          minY: 0,
-          maxY: maxY,
-          gridData: const FlGridData(show: true, drawVerticalLine: false),
-          borderData: FlBorderData(show: false),
-          lineTouchData: LineTouchData(
-            touchTooltipData: LineTouchTooltipData(
-              getTooltipItems: (touchedSpots) => touchedSpots
-                  .map(
-                    (s) => LineTooltipItem(
-                      tooltipText(s),
-                      const TextStyle(color: Colors.white),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            rightTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 32,
-                interval: yInterval,
-                getTitlesWidget: (value, meta) => Text(
-                  value.toInt().toString(),
-                  style: const TextStyle(fontSize: 11),
+    const weekLabels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+    final totalDays = weeklyCounts.reduce((a, b) => a + b);
+
+    return Card(
+      elevation: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Habit Icon + Name + Monthly Total
+            Row(
+              children: [
+                Icon(habit.icon, color: habit.color),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    habit.name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
+                Text(
+                  '$totalDays days',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: habit.color,
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+              ],
             ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 28,
-                interval: xInterval,
-                getTitlesWidget: (value, meta) {
-                  final idx = value.toInt();
-                  if (idx < 0 || idx >= bottomLabels.length) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 6),
+            const SizedBox(height: 16),
+
+            // Horizontal Bars (Week 1 - Week 4)
+            for (int w = 0; w < 4; w++) ...[
+              Row(
+                children: [
+                  SizedBox(
+                    width: 54,
                     child: Text(
-                      bottomLabels[idx],
-                      style: TextStyle(fontSize: bottomFontSize),
+                      weekLabels[w],
+                      style: const TextStyle(fontSize: 12),
                     ),
-                  );
-                },
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: weeklyCounts[w].clamp(0, 7) / 7,
+                        minHeight: 12,
+                        backgroundColor: habit.color.withValues(alpha: 0.15),
+                        color: habit.color,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 28,
+                    child: Text(
+                      '${weeklyCounts[w].clamp(0, 7)}d',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ),
-          lineBarsData: lineBarsData,
+              if (w < 3) const SizedBox(height: 12),
+            ],
+          ],
         ),
       ),
     );
