@@ -1,9 +1,10 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:habitica_habit_tracker/data/daily_logs.dart';
-import 'package:habitica_habit_tracker/data/habits.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
 import 'package:habitica_habit_tracker/models/habit.dart';
+
+import '../services/storage_service.dart';
 
 enum TimeRange { week, month }
 
@@ -15,6 +16,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  final _storage = LocalStorage();
+  List<Habit> _habits = [];
   TimeRange _selectedRange = TimeRange.week;
   late DateTime _selectedMonth;
   late final List<DailyLog> _sortedLogs;
@@ -22,7 +25,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    // Note: matches 'samplLogs' variable name from your daily_logs.dart
+    _storage.load().then((items) => setState(() => _habits = items));
     _sortedLogs = List<DailyLog>.from(sampleLogs)
       ..sort((a, b) => a.date.compareTo(b.date));
 
@@ -109,9 +112,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final overviewData = _buildOverviewData();
-    final maxHabits = sampleHabits.isEmpty
-        ? 1.0
-        : sampleHabits.length.toDouble();
+    final maxHabits = _habits.isEmpty ? 1.0 : _habits.length.toDouble();
 
     return Scaffold(
       appBar: AppBar(
@@ -165,7 +166,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '${sampleHabits.length} Habits',
+                    '${_habits.length} Habits',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -192,19 +193,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
+
           const SizedBox(height: 10),
           SizedBox(
             height: 148,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: sampleHabits.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final habit = sampleHabits[index];
-                final streak = _calculateHabitStreak(index);
-                return _HabitStreakCard(habit: habit, streak: streak);
-              },
-            ),
+            child: _habits.isEmpty
+                ? Center(
+                    child: Text(
+                      'No habits yet. Add one in Add/Edit!',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  )
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _habits.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final habit = _habits[index];
+                      final streak = _calculateHabitStreak(index);
+                      return _HabitStreakCard(habit: habit, streak: streak);
+                    },
+                  ),
           ),
           const SizedBox(height: 20),
           // Week / Month Toggle for Daily Overview
@@ -238,9 +247,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 12),
 
           // 4. Dynamic Horizontal Bar Chart Card for EVERY habit in sampleHabits
-          for (int h = 0; h < sampleHabits.length; h++) ...[
+          for (int h = 0; h < _habits.length; h++) ...[
             _HabitHorizontalBarCard(
-              habit: sampleHabits[h],
+              habit: _habits[h],
               weeklyCounts: _buildWeeklyHabitCounts(h),
             ),
             const SizedBox(height: 16),
@@ -403,7 +412,20 @@ class _MonthSelectorHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec',];
+    const monthNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
 
     return Row(
       children: [
