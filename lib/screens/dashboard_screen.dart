@@ -19,37 +19,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void initState() {
-
     //Sort the Logs by date to ensure they are in chronological order
     super.initState();
-      _sortedLogs = List<DailyLog>.from(sampleDailyLogs)
-        ..sort((a, b) => a.date.compareTo(b.date));
+    _sortedLogs = List<DailyLog>.from(sampleDailyLogs)
+      ..sort((a, b) => a.date.compareTo(b.date));
 
-      final latest = 
-        _sortedLogs.isNotEmpty ? _sortedLogs.last.date : DateTime.now();
-      _selectedMonth = DateTime(latest.year, latest.month);
+    final latest = _sortedLogs.isNotEmpty
+        ? _sortedLogs.last.date
+        : DateTime.now();
+    _selectedMonth = DateTime(latest.year, latest.month);
   }
 
-  void _changeMonth(int delta){
-    setState((){
-      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + delta);
+  void _changeMonth(int delta) {
+    setState(() {
+      _selectedMonth = DateTime(
+        _selectedMonth.year,
+        _selectedMonth.month + delta,
+      );
     });
-
   }
-  
+
   //Prepare (x,y) and labels for Water Intake and Sleep Chart
   ({List<FlSpot> waterSpots, List<FlSpot> sleepSpots, List<String> labels})
-      _buildChartData() {
-
+  _buildChartData() {
     if (_sortedLogs.isEmpty) {
       return (waterSpots: [], sleepSpots: [], labels: []);
     }
 
     final isWeek = _selectedRange == TimeRange.week;
-    final count = isWeek ? 7:30;
+    final count = isWeek ? 7 : 30;
     final recent = _sortedLogs.length >= count
-      ? _sortedLogs.sublist(_sortedLogs.length - count)
-      : _sortedLogs;
+        ? _sortedLogs.sublist(_sortedLogs.length - count)
+        : _sortedLogs;
 
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -63,21 +64,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
           FlSpot(i.toDouble(), recent[i].sleepHours),
       ],
       labels: [
-        for (final log in recent) 
-        isWeek
-        ? dayNames[log.date.weekday - 1]
-        : '${log.date.day}/${log.date.month}',
+        for (final log in recent)
+          isWeek
+              ? dayNames[log.date.weekday - 1]
+              : '${log.date.day}/${log.date.month}',
       ],
     );
-    }
+  }
 
   /// Filters logs by _selectedMonth and counts weekly true days (Week 1 - Week 4)
-  ({List<FlSpot> noSugarSpots, List<FlSpot> exerciseSpots})
-      _buildBooleanChartData() {
-    final monthLogs = _sortedLogs
-        .where((log) =>
-            log.date.year == _selectedMonth.year &&
-            log.date.month == _selectedMonth.month);
+  ({List<int> noSugarCounts, List<int> exerciseCounts})
+  _buildBooleanChartData() {
+    final monthLogs = _sortedLogs.where(
+      (log) =>
+          log.date.year == _selectedMonth.year &&
+          log.date.month == _selectedMonth.month,
+    );
 
     final noSugarCounts = [0, 0, 0, 0];
     final exerciseCounts = [0, 0, 0, 0];
@@ -87,15 +89,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (log.isNoSugar) noSugarCounts[weekIndex]++;
       if (log.didExercise) exerciseCounts[weekIndex]++;
     }
-
-    List<FlSpot> toSpots(List<int> counts) => [
-       for (int w = 0; w < 4; w++)
-          FlSpot(w.toDouble(), noSugarCounts[w].clamp(0, 7).toDouble()),
-    ];
-    return (
-      noSugarSpots: toSpots(noSugarCounts),
-      exerciseSpots: toSpots(exerciseCounts),
-    );
+    return (noSugarCounts: noSugarCounts, exerciseCounts: exerciseCounts);
   }
 
   //Draw main screen layout: the toggle button and thrree chart card stacked vertically
@@ -149,12 +143,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 16),
 
           // Monthly Boolean Habits Line Chart (Week 1 - Week 4)
-          _BooleanLineChartCard(
+          _BooleanBarChartCard(
             selectedMonth: _selectedMonth,
             onPreviousMonth: () => _changeMonth(-1),
             onNextMonth: () => _changeMonth(1),
-            noSugarSpots: boolData.noSugarSpots,
-            exerciseSpots: boolData.exerciseSpots,
+            noSugarCounts: boolData.noSugarCounts,
+            exerciseCounts: boolData.exerciseCounts,
           ),
         ],
       ),
@@ -208,25 +202,24 @@ class _MetricLineChartCard extends StatelessWidget {
                 const Spacer(),
                 Text(
                   'Avg: ${avg.toStringAsFixed(1)} $unit',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: color, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             const SizedBox(height: 20),
             _StyledLineChart(
-              height: 200, 
-              maxY: maxY, 
-              yInterval: 3, 
-              xInterval: xInterval, 
-              bottomLabels: labels, 
-              bottomFontSize: 10, 
+              height: 200,
+              maxY: maxY,
+              yInterval: 3,
+              xInterval: xInterval,
+              bottomLabels: labels,
+              bottomFontSize: 10,
               tooltipText: (spot) {
                 final idx = spot.x.toInt();
-                final label =
-                    (idx >= 0 && idx < labels.length) ? labels[idx] : '';
+                final label = (idx >= 0 && idx < labels.length)
+                    ? labels[idx]
+                    : '';
                 return '$label: ${spot.y} $unit';
               },
               lineBarsData: [
@@ -242,7 +235,8 @@ class _MetricLineChartCard extends StatelessWidget {
                     color: color.withValues(alpha: 0.15),
                   ),
                 ),
-              ])
+              ],
+            ),
           ],
         ),
       ),
@@ -250,26 +244,36 @@ class _MetricLineChartCard extends StatelessWidget {
   }
 }
 
-class _BooleanLineChartCard extends StatelessWidget {
+class _BooleanBarChartCard extends StatelessWidget {
   final DateTime selectedMonth;
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
-  final List<FlSpot> noSugarSpots;
-  final List<FlSpot> exerciseSpots;
+  final List<int> noSugarCounts;
+  final List<int> exerciseCounts;
 
-  const _BooleanLineChartCard({
+  const _BooleanBarChartCard({
     required this.selectedMonth,
     required this.onPreviousMonth,
     required this.onNextMonth,
-    required this.noSugarSpots,
-    required this.exerciseSpots,
+    required this.noSugarCounts,
+    required this.exerciseCounts,
   });
 
   @override
   Widget build(BuildContext context) {
     const monthNames = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     const weekLabels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
     const habitNames = ['No Sugar Intake', 'Did Exercise'];
@@ -283,7 +287,15 @@ class _BooleanLineChartCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Spacer(),
+                const Icon(Icons.check_circle_outline, color: Colors.teal),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Weekly Habits',
+                    style: Theme.of(context).textTheme.titleMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 IconButton(
                   icon: const Icon(Icons.chevron_left),
                   onPressed: onPreviousMonth,
@@ -301,7 +313,7 @@ class _BooleanLineChartCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            
+
             Wrap(
               spacing: 16,
               children: [
@@ -310,34 +322,97 @@ class _BooleanLineChartCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            _StyledLineChart(
-              height: 220, 
-              minX: 0,
-              maxX: 3,
-              maxY: 7, 
-              yInterval: 1, 
-              xInterval: 1, 
-              bottomLabels: weekLabels, 
-              leftLabelFormatter: (val) => '${val.toInt()}d',
-              tooltipText: (spot) =>
-                '${habitNames[spot.barIndex]}: ${spot.y.toInt()} days', 
-              lineBarsData: [
-                _buildLine(noSugarSpots, Colors.pinkAccent),
-                _buildLine(exerciseSpots, Colors.orange),
-              ])
+            SizedBox(
+              height: 220,
+              child: BarChart(
+                BarChartData(
+                  minY: 0,
+                  maxY: 7,
+                  gridData: const FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                  ),
+                  borderData: FlBorderData(show: false),
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final name = habitNames[rodIndex];
+                        return BarTooltipItem(
+                          '$name: ${rod.toY.toInt()} days',
+                          const TextStyle(color: Colors.white),
+                        );
+                      },
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 32,
+                        interval: 1,
+                        getTitlesWidget: (value, meta) => Text(
+                          '${value.toInt()}d',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 28,
+                        getTitlesWidget: (value, meta) {
+                          final idx = value.toInt();
+                          if (idx < 0 || idx >= weekLabels.length) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              weekLabels[idx],
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barGroups: [
+                    for (int w = 0; w < 4; w++)
+                      BarChartGroupData(
+                        x: w,
+                        barsSpace: 4, // Gap between the two side-by-side bars
+                        barRods: [
+                          BarChartRodData(
+                            toY: noSugarCounts[w].clamp(0, 7).toDouble(),
+                            color: Colors.pinkAccent,
+                            width: 12,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                          ),
+                          BarChartRodData(
+                            toY: exerciseCounts[w].clamp(0, 7).toDouble(),
+                            color: Colors.orange,
+                            width: 12,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
-    );
-  }
-
-  LineChartBarData _buildLine(List<FlSpot> spots, Color color) {
-    return LineChartBarData(
-      spots: spots,
-      isCurved: false,
-      color: color,
-      barWidth: 3,
-      dotData: const FlDotData(show: true),
     );
   }
 }
@@ -367,27 +442,21 @@ class _LegendItem extends StatelessWidget {
 
 class _StyledLineChart extends StatelessWidget {
   final double height;
-  final double? minX;
-  final double? maxX;
   final double maxY;
   final double yInterval;
   final double xInterval;
   final List<String> bottomLabels;
   final double bottomFontSize;
-  final String Function(double value)? leftLabelFormatter;
   final String Function(LineBarSpot spot) tooltipText;
   final List<LineChartBarData> lineBarsData;
 
   const _StyledLineChart({
     required this.height,
-    this.minX,
-    this.maxX,
     required this.maxY,
     required this.yInterval,
     required this.xInterval,
     required this.bottomLabels,
     this.bottomFontSize = 11,
-    this.leftLabelFormatter,
     required this.tooltipText,
     required this.lineBarsData,
   });
@@ -398,8 +467,6 @@ class _StyledLineChart extends StatelessWidget {
       height: height,
       child: LineChart(
         LineChartData(
-          minX: minX,
-          maxX: maxX,
           minY: 0,
           maxY: maxY,
           gridData: const FlGridData(show: true, drawVerticalLine: false),
@@ -407,25 +474,29 @@ class _StyledLineChart extends StatelessWidget {
           lineTouchData: LineTouchData(
             touchTooltipData: LineTouchTooltipData(
               getTooltipItems: (touchedSpots) => touchedSpots
-                  .map((s) => LineTooltipItem(
-                        tooltipText(s),
-                        const TextStyle(color: Colors.white),
-                      ))
+                  .map(
+                    (s) => LineTooltipItem(
+                      tooltipText(s),
+                      const TextStyle(color: Colors.white),
+                    ),
+                  )
                   .toList(),
             ),
           ),
           titlesData: FlTitlesData(
-            topTitles:
-                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles:
-                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
                 reservedSize: 32,
                 interval: yInterval,
                 getTitlesWidget: (value, meta) => Text(
-                  leftLabelFormatter?.call(value) ?? value.toInt().toString(),
+                  value.toInt().toString(),
                   style: const TextStyle(fontSize: 11),
                 ),
               ),
