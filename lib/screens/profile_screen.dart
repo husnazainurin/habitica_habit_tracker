@@ -1,13 +1,16 @@
-import 'dart:typed_data';
+import 'dart:typed_data'; // Provides Uint8List for storing raw image bytes in memory
 
-import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:flutter/material.dart'; // Core Flutter Material Design UI widgets and theming
+import 'package:image_picker/image_picker.dart'; // Package for picking images from gallery or camera
 
+// ============================================================================
+// 1. PROFILE SCREEN WIDGET (Stateful entry point)
+// ============================================================================
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
-    required this.isDarkMode,
-    required this.onThemeChanged,
+    required this.isDarkMode, // Current dark/light theme state passed from parent
+    required this.onThemeChanged, // Callback to toggle app theme mode
   });
 
   final bool isDarkMode;
@@ -17,9 +20,14 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
+// ============================================================================
+// 2. PROFILE SCREEN STATE (Data, controllers, edit/cancel logic, and UI)
+// ============================================================================
 class _ProfileScreenState extends State<ProfileScreen> {
+  // ImagePicker instance used to select a photo from the device gallery
   final ImagePicker _picker = ImagePicker();
 
+  // --- Saved Profile & Health Goal State ---
   String _nickname = 'Guest User';
   String _fullName = 'Alex Tan';
   String _bio = 'Wanna keep healthy and strong';
@@ -32,8 +40,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _sleepGoalHours = '8';
   String _activeGoalMinutes = '30';
 
-  Uint8List? _profileImageBytes;
+  Uint8List? _profileImageBytes; // Saved profile picture bytes
 
+  // --- Temporary Draft State (held until Save is pressed; discarded on Cancel) ---
+  late String _draftGender;
+  Uint8List? _draftProfileImageBytes;
+
+  // --- Text Editing Controllers for Form Inputs ---
   final _nicknameCtrl = TextEditingController();
   final _fullNameCtrl = TextEditingController();
   final _bioCtrl = TextEditingController();
@@ -45,19 +58,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _sleepCtrl = TextEditingController();
   final _activeCtrl = TextEditingController();
 
+  // Available options for the gender dropdown
   final List<String> _genderOptions = [
     'Female',
     'Male',
   ];
 
+  // Tracks whether the screen is currently in edit mode (true) or view mode (false)
   bool _editing = false;
 
+  // Runs once when the state is first created
   @override
   void initState() {
     super.initState();
-    _syncControllers();
+    _syncControllers(); // Load initial saved values into controllers and drafts
   }
 
+  // Copies saved values into text controllers and draft variables
   void _syncControllers() {
     _nicknameCtrl.text = _nickname;
     _fullNameCtrl.text = _fullName;
@@ -68,8 +85,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _waterCtrl.text = _waterGoalLiters;
     _sleepCtrl.text = _sleepGoalHours;
     _activeCtrl.text = _activeGoalMinutes;
+
+    _draftGender = _gender;
+    _draftProfileImageBytes = _profileImageBytes;
   }
 
+  // Cleans up controllers when the widget is destroyed to prevent memory leaks
   @override
   void dispose() {
     _nicknameCtrl.dispose();
@@ -84,6 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  // Opens gallery, reads selected image as bytes, and stores in draft image state
   Future<void> _pickImage() async {
     try {
       final XFile? picked = await _picker.pickImage(
@@ -92,9 +114,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (picked != null) {
         final bytes = await picked.readAsBytes();
-        if (!mounted) return;
+        if (!mounted) return; // Ensure widget is still active before calling setState
         setState(() {
-          _profileImageBytes = bytes;
+          _draftProfileImageBytes = bytes;
         });
       }
     } catch (e) {
@@ -102,9 +124,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // Enters edit mode or saves edited values back into permanent state
   void _toggleEdit() {
     setState(() {
       if (_editing) {
+        // Trim whitespace and apply fallback defaults if required text fields are blank
         final nextNickname = _nicknameCtrl.text.trim();
         final nextFullName = _fullNameCtrl.text.trim();
         final nextBio = _bioCtrl.text.trim();
@@ -112,6 +136,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _nickname = nextNickname.isEmpty ? 'Guest User' : nextNickname;
         _fullName = nextFullName;
         _bio = nextBio.isEmpty ? 'Wanna keep healthy and strong' : nextBio;
+        _gender = _draftGender;
+        _profileImageBytes = _draftProfileImageBytes;
+
         _heightCm = _heightCtrl.text.trim();
         _weightKg = _weightCtrl.text.trim();
         _age = _ageCtrl.text.trim();
@@ -120,19 +147,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _sleepGoalHours = _sleepCtrl.text.trim();
         _activeGoalMinutes = _activeCtrl.text.trim();
       } else {
+        // Refresh draft inputs from saved state before editing
         _syncControllers();
       }
       _editing = !_editing;
     });
   }
 
+  // Discards unsaved edits by restoring saved values and exiting edit mode
+  void _cancelEdit() {
+    setState(() {
+      _syncControllers();
+      _editing = false;
+    });
+  }
+
+  // Returns draft image while editing, saved image in view mode, or fallback network avatar
   ImageProvider _avatarProvider() {
-    if (_profileImageBytes != null) {
-      return MemoryImage(_profileImageBytes!);
+    final activeBytes =
+        _editing ? _draftProfileImageBytes : _profileImageBytes;
+    if (activeBytes != null) {
+      return MemoryImage(activeBytes);
     }
     return const NetworkImage('https://picsum.photos/200');
   }
 
+  // Calculates Body Mass Index (BMI = weight in kg / height in meters squared)
   double? _calculateBmi() {
     final heightVal = double.tryParse(_heightCm);
     final weightVal = double.tryParse(_weightKg);
@@ -140,12 +180,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         weightVal == null ||
         heightVal <= 0 ||
         weightVal <= 0) {
-      return null;
+      return null; // Return null if height/weight are missing or invalid
     }
     final heightMeters = heightVal / 100.0;
     return weightVal / (heightMeters * heightMeters);
   }
 
+  // Maps numeric BMI value to a standard weight category label
   String _bmiCategory(double bmi) {
     if (bmi < 18.5) return 'Underweight';
     if (bmi < 25.0) return 'Normal';
@@ -153,6 +194,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return 'Obese';
   }
 
+  // Builds the main UI tree for ProfileScreen
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -160,11 +202,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final bmi = _calculateBmi();
 
     return Scaffold(
+      // --- Navigation Drawer (Profile summary & Dark Mode toggle) ---
       drawer: Drawer(
         child: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Drawer header showing avatar, nickname, and full name
               DrawerHeader(
                 decoration: BoxDecoration(
                   color: colorScheme.primaryContainer,
@@ -201,6 +245,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
+              // Appearance section label
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Text(
@@ -210,6 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
+              // Dark mode switch connected to parent callback
               SwitchListTile(
                 secondary: Icon(
                   widget.isDarkMode ? Icons.dark_mode : Icons.light_mode,
@@ -223,10 +269,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ),
+
+      // --- Top App Bar with Edit / Save / Cancel action icons ---
       appBar: AppBar(
         title: const Text('My Profile'),
         centerTitle: true,
         actions: [
+          if (_editing)
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Cancel Changes',
+              onPressed: _cancelEdit,
+            ),
           IconButton(
             icon: Icon(_editing ? Icons.check : Icons.edit),
             tooltip: _editing ? 'Save Profile' : 'Edit Profile',
@@ -234,11 +288,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
+
+      // --- Scrollable Screen Body ---
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Profile avatar with camera badge visible only while editing
             Center(
               child: Stack(
                 children: [
@@ -272,7 +329,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 16),
+
+            // Switch between Editable Form View and Read-Only Profile View
             if (_editing) ...[
+              // --- EDIT MODE FORM ---
               TextField(
                 controller: _nicknameCtrl,
                 decoration: const InputDecoration(
@@ -302,10 +362,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+
+              // Demographics edit inputs
               Text('Demographics', style: theme.textTheme.titleMedium),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
-                initialValue: _gender,
+                initialValue: _draftGender,
                 decoration: const InputDecoration(
                   labelText: 'Gender',
                   border: OutlineInputBorder(),
@@ -321,7 +383,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     .toList(),
                 onChanged: (value) {
                   if (value != null) {
-                    setState(() => _gender = value);
+                    setState(() => _draftGender = value);
                   }
                 },
               ),
@@ -366,6 +428,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+
+              // Daily goals & targets edit inputs
               Text('Daily Goals & Targets', style: theme.textTheme.titleMedium),
               const SizedBox(height: 10),
               TextField(
@@ -410,12 +474,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: _toggleEdit,
-                icon: const Icon(Icons.save),
-                label: const Text('Save'),
+
+              // Action buttons at bottom of edit form: Cancel (discard) & Save (commit)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _cancelEdit,
+                      icon: const Icon(Icons.close),
+                      label: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _toggleEdit,
+                      icon: const Icon(Icons.save),
+                      label: const Text('Save'),
+                    ),
+                  ),
+                ],
               ),
             ] else ...[
+              // --- VIEW MODE (Read-only profile summary) ---
               Text(
                 _nickname,
                 style: theme.textTheme.headlineSmall,
@@ -432,6 +513,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
               const SizedBox(height: 14),
+
+              // Bio card/box
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -453,6 +536,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+
+              // Demographics summary card
               Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -484,6 +569,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+
+              // Daily goals & targets summary card
               Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -523,6 +610,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+
+              // Calculated BMI & disclaimer card
               Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -564,11 +653,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+// ============================================================================
+// 3. REUSABLE HELPER WIDGET (Key-value row for displaying profile metrics)
+// ============================================================================
 class _DemoRow extends StatelessWidget {
   const _DemoRow({required this.label, required this.value});
 
-  final String label;
-  final String value;
+  final String label; // Left-aligned metric or field label
+  final String value; // Right-aligned metric or field value
 
   @override
   Widget build(BuildContext context) {
@@ -586,4 +678,3 @@ class _DemoRow extends StatelessWidget {
     );
   }
 }
-
