@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 
 class Habit {
   final String name;
-  final Icon icon;
-  final String color;
-  final String? reminder;
-  bool completed = false;
+  final IconData icon;
+  final Color color;
+  final List<TimeOfDay>? reminder;
+  bool completed;
 
   Habit({
     required this.name,
     required this.icon,
     required this.color,
-    required this.reminder,
-    required this.completed,
+    this.reminder,
+    this.completed = false,
   });
 }
