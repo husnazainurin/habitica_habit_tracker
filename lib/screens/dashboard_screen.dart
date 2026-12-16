@@ -320,7 +320,7 @@ class _OverviewLineChartCard extends StatelessWidget {
               child: LineChart(
                 LineChartData(
                   minY: 0,
-                  maxY: maxY,
+                  maxY: effectiveMaxY,
                   clipData: const FlClipData.all(),
                   gridData: const FlGridData(
                     show: true,
@@ -352,6 +352,7 @@ class _OverviewLineChartCard extends StatelessWidget {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 28,
+
                         interval: 1,
                         getTitlesWidget: (value, meta) => Text(
                           value.toInt().toString(),
