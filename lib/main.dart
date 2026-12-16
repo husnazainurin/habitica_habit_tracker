@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
+//import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
 import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
-import 'package:habitica_habit_tracker/screens/home.dart';
+//import 'package:habitica_habit_tracker/screens/home.dart';
 import 'package:habitica_habit_tracker/screens/profile_screen.dart';
-import 'package:habitica_habit_tracker/shell_screen.dart';
+//import 'package:habitica_habit_tracker/shell_screen.dart';
 
 void main() {
   runApp(const Habitica());
@@ -80,16 +80,17 @@ class _HabiticaState extends State<Habitica> {
         ),
         textTheme: _textTheme,
       ),
-      home: ShellScreen(
-        isDarkMode: isDarkMode,
-        onThemeChanged: _setDarkMode,
-      ),
+      home: const DashboardScreen(),
+      //home: ShellScreen(
+       // isDarkMode: isDarkMode,
+        //onThemeChanged: _setDarkMode,
+      //),
       routes: {
         '/profile': (context) => ProfileScreen(
               isDarkMode: isDarkMode,
               onThemeChanged: _setDarkMode,
             ),
-        '/add_edit': (context) => const GoalAddEditScreen(),
+        //'/add_edit': (context) => const GoalAddEditScreen(),
         '/detail': (context) => const DashboardScreen(),
       },
     );
