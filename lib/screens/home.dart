@@ -5,6 +5,8 @@ import 'package:habitica_habit_tracker/models/habit.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
 import 'package:intl/intl.dart';
 
+import '../services/storage_service.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -98,14 +100,15 @@ class DetailPopup extends StatelessWidget {
 }
 
 class _HomeScreen extends State<HomeScreen> {
-  late List<Habit> _habits;
-  late List<DailyLog> _dailyLogs;
+  final _storage = LocalStorage();
+  List<Habit> _habits = [];
+  late List<DailyLog> _dailyLogs = [];
 
   @override
   void initState() {
     super.initState();
 
-    _habits = List.of(sampleHabits);
+    _storage.load().then((items) => setState(() => _habits = items));
     _dailyLogs = List.of(sampleLogs);
   }
 
