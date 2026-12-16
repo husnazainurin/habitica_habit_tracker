@@ -184,10 +184,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           // Habit Streak Cards at the top
           Row(
             children: [
-              const Icon(
-                Icons.local_fire_department_rounded,
-                color: Colors.deepOrange,
-              ),
               const SizedBox(width: 6),
               Text(
                 'Current Streaks',
@@ -202,7 +198,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: sampleHabits.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final habit = sampleHabits[index];
                 final streak = _calculateHabitStreak(index);
@@ -407,20 +403,7 @@ class _MonthSelectorHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const monthNames = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
+    const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec',];
 
     return Row(
       children: [
