@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:habitica_habit_tracker/data/goals.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
-import 'package:habitica_habit_tracker/models/goal.dart';
 import 'package:habitica_habit_tracker/data/daily_logs.dart';
 import 'package:intl/intl.dart';
 
