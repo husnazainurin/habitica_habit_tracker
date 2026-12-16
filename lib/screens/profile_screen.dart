@@ -27,7 +27,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ImagePicker instance used to select a photo from the device gallery
   final ImagePicker _picker = ImagePicker();
 
-  // --- Saved Profile & Health Goal State ---
+  // --- Saved Profile State ---
   String _nickname = 'Guest User';
   String _fullName = 'Alex Tan';
   String _bio = 'Wanna keep healthy and strong';
@@ -36,9 +36,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _weightKg = '65';
   String _age = '24';
 
-  String _waterGoalLiters = '2.0';
-  String _sleepGoalHours = '8';
-  String _activeGoalMinutes = '30';
+  // --- Permissions & Habit Reminders ---
+  bool _waterReminderEnabled = true;
+  int _waterReminderMinutes = 60; // Remind every 60 minutes by default
+
+  bool _sleepReminderEnabled = true;
+  TimeOfDay _sleepTime = const TimeOfDay(hour: 23, minute: 0); // 11:00 PM default
 
   Uint8List? _profileImageBytes; // Saved profile picture bytes
 
@@ -46,7 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late String _draftGender;
   Uint8List? _draftProfileImageBytes;
 
-  // --- Text Editing Controllers for Form Inputs ---
+  // --- Text Editing Controllers for Profile & Demographics Form Inputs ---
   final _nicknameCtrl = TextEditingController();
   final _fullNameCtrl = TextEditingController();
   final _bioCtrl = TextEditingController();
@@ -54,24 +57,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _weightCtrl = TextEditingController();
   final _ageCtrl = TextEditingController();
 
-  final _waterCtrl = TextEditingController();
-  final _sleepCtrl = TextEditingController();
-  final _activeCtrl = TextEditingController();
-
   // Available options for the gender dropdown
   final List<String> _genderOptions = [
     'Female',
     'Male',
   ];
 
-  // Tracks whether the screen is currently in edit mode (true) or view mode (false)
+  // Tracks whether the profile info is currently in edit mode
   bool _editing = false;
 
-  // Runs once when the state is first created
   @override
   void initState() {
     super.initState();
-    _syncControllers(); // Load initial saved values into controllers and drafts
+    _syncControllers();
   }
 
   // Copies saved values into text controllers and draft variables
@@ -82,15 +80,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _heightCtrl.text = _heightCm;
     _weightCtrl.text = _weightKg;
     _ageCtrl.text = _age;
-    _waterCtrl.text = _waterGoalLiters;
-    _sleepCtrl.text = _sleepGoalHours;
-    _activeCtrl.text = _activeGoalMinutes;
 
     _draftGender = _gender;
     _draftProfileImageBytes = _profileImageBytes;
   }
 
-  // Cleans up controllers when the widget is destroyed to prevent memory leaks
   @override
   void dispose() {
     _nicknameCtrl.dispose();
@@ -99,9 +93,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _heightCtrl.dispose();
     _weightCtrl.dispose();
     _ageCtrl.dispose();
-    _waterCtrl.dispose();
-    _sleepCtrl.dispose();
-    _activeCtrl.dispose();
     super.dispose();
   }
 
@@ -114,7 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (picked != null) {
         final bytes = await picked.readAsBytes();
-        if (!mounted) return; // Ensure widget is still active before calling setState
+        if (!mounted) return;
         setState(() {
           _draftProfileImageBytes = bytes;
         });
@@ -128,7 +119,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _toggleEdit() {
     setState(() {
       if (_editing) {
-        // Trim whitespace and apply fallback defaults if required text fields are blank
         final nextNickname = _nicknameCtrl.text.trim();
         final nextFullName = _fullNameCtrl.text.trim();
         final nextBio = _bioCtrl.text.trim();
@@ -142,12 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _heightCm = _heightCtrl.text.trim();
         _weightKg = _weightCtrl.text.trim();
         _age = _ageCtrl.text.trim();
-
-        _waterGoalLiters = _waterCtrl.text.trim();
-        _sleepGoalHours = _sleepCtrl.text.trim();
-        _activeGoalMinutes = _activeCtrl.text.trim();
       } else {
-        // Refresh draft inputs from saved state before editing
         _syncControllers();
       }
       _editing = !_editing;
@@ -160,6 +145,110 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _syncControllers();
       _editing = false;
     });
+  }
+
+  // Opens a dialog letting the user pick how many minutes to be reminded for water
+  Future<void> _pickMinuteInterval({
+    required String title,
+    required int currentMinutes,
+    required ValueChanged<int> onSelected,
+  }) async {
+    int tempMinutes = currentMinutes;
+    final List<int> presets = [15, 30, 45, 60, 90, 120];
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setDialogState) {
+            return AlertDialog(
+              title: Text(title),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '$tempMinutes min',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.primary,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Slider(
+                    value: tempMinutes.toDouble(),
+                    min: 5,
+                    max: 120,
+                    divisions: 23,
+                    label: '$tempMinutes min',
+                    activeColor: colorScheme.primary,
+                    onChanged: (val) {
+                      setDialogState(() => tempMinutes = val.round());
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: presets.map((m) {
+                      final selected = tempMinutes == m;
+                      return ChoiceChip(
+                        label: Text('$m min'),
+                        selected: selected,
+                        selectedColor: colorScheme.primary,
+                        labelStyle: TextStyle(
+                          color: selected
+                              ? Colors.white
+                              : colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) {
+                          setDialogState(() => tempMinutes = m);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    onSelected(tempMinutes);
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Set'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // Opens TimePicker so the user can choose what time they have to sleep
+  Future<void> _pickSleepTime() async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _sleepTime,
+      helpText: 'Select your target sleep time',
+    );
+    if (picked != null) {
+      setState(() {
+        _sleepTime = picked;
+      });
+    }
   }
 
   // Returns draft image while editing, saved image in view mode, or fallback network avatar
@@ -180,13 +269,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         weightVal == null ||
         heightVal <= 0 ||
         weightVal <= 0) {
-      return null; // Return null if height/weight are missing or invalid
+      return null;
     }
     final heightMeters = heightVal / 100.0;
     return weightVal / (heightMeters * heightMeters);
   }
 
-  // Maps numeric BMI value to a standard weight category label
   String _bmiCategory(double bmi) {
     if (bmi < 18.5) return 'Underweight';
     if (bmi < 25.0) return 'Normal';
@@ -194,83 +282,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return 'Obese';
   }
 
-  // Builds the main UI tree for ProfileScreen
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
     final bmi = _calculateBmi();
 
-    return Scaffold(
-      // --- Navigation Drawer (Profile summary & Dark Mode toggle) ---
-      drawer: Drawer(
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Drawer header showing avatar, nickname, and full name
-              DrawerHeader(
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: colorScheme.surfaceContainerHighest,
-                      backgroundImage: _avatarProvider(),
-                      onBackgroundImageError: (exception, stackTrace) {
-                        debugPrint('Drawer avatar load error: $exception');
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _nickname,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (_fullName.isNotEmpty)
-                      Text(
-                        _fullName,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onPrimaryContainer.withValues(
-                            alpha: 0.8,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              // Appearance section label
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Text(
-                  'Appearance',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              // Dark mode switch connected to parent callback
-              SwitchListTile(
-                secondary: Icon(
-                  widget.isDarkMode ? Icons.dark_mode : Icons.light_mode,
-                ),
-                title: const Text('Dark Mode'),
-                subtitle: Text(widget.isDarkMode ? 'On' : 'Off'),
-                value: widget.isDarkMode,
-                onChanged: widget.onThemeChanged,
-              ),
-            ],
-          ),
-        ),
-      ),
+    final cardShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
 
-      // --- Top App Bar with Edit / Save / Cancel action icons ---
+    return Scaffold(
+      // --- Top App Bar ---
       appBar: AppBar(
         title: const Text('My Profile'),
         centerTitle: true,
@@ -295,19 +318,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Profile avatar with camera badge visible only while editing
-            Center(
-              child: Stack(
-                children: [
-                  CircleAvatar(
-                    radius: 48,
-                    backgroundColor: colorScheme.primaryContainer,
-                    backgroundImage: _avatarProvider(),
-                    onBackgroundImageError: (exception, stackTrace) {
-                      debugPrint('Avatar load error: $exception');
-                    },
-                  ),
-                  if (_editing)
+            if (_editing) ...[
+              // ==============================================================
+              // EDIT MODE FORM (Profile Identity & Demographics)
+              // ==============================================================
+              Center(
+                child: Stack(
+                  children: [
+                    CircleAvatar(
+                      radius: 48,
+                      backgroundColor:
+                          colorScheme.primary.withValues(alpha: 0.15),
+                      backgroundImage: _avatarProvider(),
+                      onBackgroundImageError: (exception, stackTrace) {
+                        debugPrint('Avatar load error: $exception');
+                      },
+                    ),
                     Positioned(
                       bottom: 0,
                       right: 0,
@@ -317,22 +343,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: CircleAvatar(
                           radius: 17,
                           backgroundColor: colorScheme.primary,
-                          child: Icon(
+                          child: const Icon(
                             Icons.camera_alt,
                             size: 17,
-                            color: colorScheme.onPrimary,
+                            color: Colors.white,
                           ),
                         ),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-            // Switch between Editable Form View and Read-Only Profile View
-            if (_editing) ...[
-              // --- EDIT MODE FORM ---
               TextField(
                 controller: _nicknameCtrl,
                 decoration: const InputDecoration(
@@ -429,53 +452,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Daily goals & targets edit inputs
-              Text('Daily Goals & Targets', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _waterCtrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Water Intake (L)',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.water_drop_outlined),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _sleepCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Sleep (hrs)',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.bedtime_outlined),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _activeCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Active (min)',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.directions_run),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Action buttons at bottom of edit form: Cancel (discard) & Save (commit)
+              // Action buttons at bottom of edit form: Cancel & Save
               Row(
                 children: [
                   Expanded(
@@ -488,6 +465,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colorScheme.primary,
+                        foregroundColor: Colors.white,
+                      ),
                       onPressed: _toggleEdit,
                       icon: const Icon(Icons.save),
                       label: const Text('Save'),
@@ -496,61 +477,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ] else ...[
-              // --- VIEW MODE (Read-only profile summary) ---
-              Text(
-                _nickname,
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              if (_fullName.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  _fullName,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 14),
-
-              // Bio card/box
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  border: Border.all(color: colorScheme.outlineVariant),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Bio',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+              // ==============================================================
+              // 1. UNIFIED PROFILE BOX (Avatar + Nickname + Full Name + Bio)
+              // ==============================================================
+              Card(
+                elevation: 0,
+                color: colorScheme.primary,
+                shape: cardShape,
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 44,
+                        backgroundColor: Colors.white.withValues(alpha: 0.2),
+                        backgroundImage: _avatarProvider(),
+                        onBackgroundImageError: (exception, stackTrace) {
+                          debugPrint('Avatar load error: $exception');
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(_bio),
-                  ],
+                      const SizedBox(height: 12),
+                      Text(
+                        _nickname,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_fullName.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          _fullName,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                      Divider(
+                        height: 24,
+                        color: Colors.white.withValues(alpha: 0.25),
+                      ),
+                      Text(
+                        _bio,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontStyle: FontStyle.italic,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
 
-              // Demographics summary card
+              // ==============================================================
+              // 2. DEMOGRAPHICS & HEALTH METRICS (First section below profile)
+              // ==============================================================
               Card(
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(color: colorScheme.outlineVariant),
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                color: colorScheme.primary,
+                shape: cardShape,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Demographics', style: theme.textTheme.titleMedium),
-                      const Divider(height: 20),
+                      Text(
+                        'Demographics & BMI',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Divider(
+                        height: 20,
+                        color: Colors.white.withValues(alpha: 0.25),
+                      ),
                       _DemoRow(label: 'Gender', value: _gender),
                       _DemoRow(
                         label: 'Height',
@@ -564,70 +569,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         label: 'Age',
                         value: _age.isEmpty ? '-' : '$_age yrs',
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Daily goals & targets summary card
-              Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(color: colorScheme.outlineVariant),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Daily Goals & Targets',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const Divider(height: 20),
-                      _DemoRow(
-                        label: 'Water Intake',
-                        value: _waterGoalLiters.isEmpty
-                            ? '-'
-                            : '$_waterGoalLiters L',
-                      ),
-                      _DemoRow(
-                        label: 'Sleep Target',
-                        value: _sleepGoalHours.isEmpty
-                            ? '-'
-                            : '$_sleepGoalHours hrs',
-                      ),
-                      _DemoRow(
-                        label: 'Active Time',
-                        value: _activeGoalMinutes.isEmpty
-                            ? '-'
-                            : '$_activeGoalMinutes min',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Calculated BMI & disclaimer card
-              Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(color: colorScheme.outlineVariant),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Health Metrics',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const Divider(height: 20),
                       _DemoRow(
                         label: 'BMI',
                         value: bmi == null
@@ -636,10 +577,136 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Note: BMI is a basic estimate based on height and weight and does not account for body composition, muscle mass, or overall health.',
+                        'Note: BMI is a basic estimate based on height and weight and does not account for body composition or muscle mass.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                          color: Colors.white.withValues(alpha: 0.8),
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // ==============================================================
+              // 3. DEVICE PERMISSIONS (Dark Mode, Water Minutes & Sleep Time)
+              // ==============================================================
+              Text(
+                'Device Permissions',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Card(
+                elevation: 0,
+                color: colorScheme.primary,
+                shape: cardShape,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    children: [
+                      // 1. Dark Mode
+                      _PermissionRow(
+                        icon: widget.isDarkMode
+                            ? Icons.dark_mode_outlined
+                            : Icons.light_mode_outlined,
+                        title: 'Dark Mode',
+                        subtitle: widget.isDarkMode
+                            ? 'Dark theme active'
+                            : 'Light theme active',
+                        value: widget.isDarkMode,
+                        onChanged: widget.onThemeChanged,
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 68,
+                        endIndent: 16,
+                        color: Colors.white.withValues(alpha: 0.2),
+                      ),
+
+                      // 2. Water Tracking Reminder (user picks minutes)
+                      _PermissionRow(
+                        icon: Icons.water_drop_outlined,
+                        title: 'Water Tracking Reminder',
+                        subtitle: _waterReminderEnabled
+                            ? 'Remind every $_waterReminderMinutes min (tap badge to change)'
+                            : 'Water tracking reminder off',
+                        value: _waterReminderEnabled,
+                        onChanged: (val) =>
+                            setState(() => _waterReminderEnabled = val),
+                        trailingExtra: _waterReminderEnabled
+                            ? InkWell(
+                                onTap: () => _pickMinuteInterval(
+                                  title: 'Water Reminder Minutes',
+                                  currentMinutes: _waterReminderMinutes,
+                                  onSelected: (mins) => setState(
+                                    () => _waterReminderMinutes = mins,
+                                  ),
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '$_waterReminderMinutes min',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 68,
+                        endIndent: 16,
+                        color: Colors.white.withValues(alpha: 0.2),
+                      ),
+
+                      // 3. Sleeping Time Reminder (user picks sleep time)
+                      _PermissionRow(
+                        icon: Icons.bedtime_outlined,
+                        title: 'Sleeping Time Reminder',
+                        subtitle: _sleepReminderEnabled
+                            ? 'Sleep at ${_sleepTime.format(context)} (tap time to change)'
+                            : 'Sleeping time reminder off',
+                        value: _sleepReminderEnabled,
+                        onChanged: (val) =>
+                            setState(() => _sleepReminderEnabled = val),
+                        trailingExtra: _sleepReminderEnabled
+                            ? InkWell(
+                                onTap: _pickSleepTime,
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    _sleepTime.format(context),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : null,
                       ),
                     ],
                   ),
@@ -654,25 +721,108 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 // ============================================================================
-// 3. REUSABLE HELPER WIDGET (Key-value row for displaying profile metrics)
+// 3. REUSABLE HELPER WIDGETS
 // ============================================================================
+
+/// Key-value row for displaying demographic metrics inside a primary-colored box
 class _DemoRow extends StatelessWidget {
   const _DemoRow({required this.label, required this.value});
 
-  final String label; // Left-aligned metric or field label
-  final String value; // Right-aligned metric or field value
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    final labelColor = Theme.of(context).colorScheme.onSurfaceVariant;
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: labelColor)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Permission row inside a primary-colored box using white text and icons
+class _PermissionRow extends StatelessWidget {
+  const _PermissionRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+    this.trailingExtra,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final Widget? trailingExtra;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, size: 20, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (trailingExtra != null) ...[
+            const SizedBox(width: 8),
+            trailingExtra!,
+          ],
+          const SizedBox(width: 4),
+          Switch(
+            value: value,
+            activeThumbColor: Colors.white,
+            activeTrackColor: Colors.white.withValues(alpha: 0.35),
+            onChanged: onChanged,
+          ),
         ],
       ),
     );
