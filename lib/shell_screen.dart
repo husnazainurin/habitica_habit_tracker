@@ -26,8 +26,8 @@ class ShellScreenState extends State<ShellScreen> {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children:[
-          DailyChecklistScreen(),
+        children: [
+          HomeScreen(),
           GoalAddEditScreen(),
           DashboardScreen(),
           ProfileScreen(
@@ -45,7 +45,7 @@ class ShellScreenState extends State<ShellScreen> {
             selectedIcon: Icon(Icons.home),
             label: 'Home',
           ),
-           NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.edit_outlined),
             selectedIcon: Icon(Icons.edit),
             label: 'Add/Edit',
