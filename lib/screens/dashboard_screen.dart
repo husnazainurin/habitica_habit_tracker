@@ -356,10 +356,6 @@ class _BooleanLineChartCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  'Daily Habits',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.chevron_left),
