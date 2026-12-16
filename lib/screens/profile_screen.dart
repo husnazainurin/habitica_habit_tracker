@@ -193,7 +193,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         _fullName,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
+                          color: colorScheme.onPrimaryContainer.withValues(
+                            alpha: 0.8,
+                          ),
                         ),
                       ),
                   ],
