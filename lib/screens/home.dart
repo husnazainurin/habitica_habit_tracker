@@ -64,6 +64,39 @@ class _StreakHero extends StatelessWidget {
   }
 }
 
+class DetailPopup extends StatelessWidget {
+  final DailyLog log;
+
+  const DetailPopup({super.key, required this.log});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(DateFormat('EEEE, dd MMM').format(log.date)),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min, // Shrink-wraps height to content
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Placeholder content
+            Text('Achieved: ${log.achieved}'),
+            const SizedBox(height: 12),
+            const Text('This is the detail screen.'),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
+    );
+  }
+}
+
 class _HomeScreen extends State<HomeScreen> {
   late List<Habit> _habits;
   late List<DailyLog> _dailyLogs;
@@ -91,7 +124,6 @@ class _HomeScreen extends State<HomeScreen> {
 
     return Scaffold(
       appBar: PreferredSize(
-        // Add your desired top margin (e.g., 20) to the standard toolbar height
         preferredSize: const Size.fromHeight(kToolbarHeight + 20),
         child: Padding(
           padding: const EdgeInsets.only(top: 20, left: 16, right: 16),
@@ -105,13 +137,16 @@ class _HomeScreen extends State<HomeScreen> {
                   ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
             ),
             actions: [
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: CircleAvatar(
-                  radius: 24,
-                  child: Icon(
-                    Icons.person,
-                    color: Theme.of(context).colorScheme.onPrimary,
+              GestureDetector(
+                onTap: () => Navigator.pushNamed(context, '/profile'),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: CircleAvatar(
+                    radius: 24,
+                    child: Icon(
+                      Icons.person,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -130,43 +165,62 @@ class _HomeScreen extends State<HomeScreen> {
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Container(
+                  height: 300,
+                  padding: const EdgeInsets.only(top: 12),
                   clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.primary,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: GridView.builder(
-                    padding: const EdgeInsets.all(8),
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                        ),
-                    itemCount: _habits.length,
-                    itemBuilder: (context, index) {
-                      return Container(
-                        height: 100,
-                        color: Theme.of(context).colorScheme.secondary,
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(_habits[index].icon, size: 40),
-                              const SizedBox(height: 8),
-                              Text(
-                                _habits[index].name,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    children: [
+                      Text(
+                        'Today Progress',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: GridView.builder(
+                          padding: const EdgeInsets.all(8),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 8,
+                                childAspectRatio: 1.5,
                               ),
-                            ],
-                          ),
+                          itemCount: _habits.length,
+                          itemBuilder: (context, index) {
+                            return Container(
+                              height: 30,
+                              width: 50,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.secondary,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(_habits[index].icon, size: 32),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _habits[index].name,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -202,6 +256,12 @@ class _HomeScreen extends State<HomeScreen> {
                 itemCount: shown.length,
                 itemBuilder: (context, index) {
                   return ListTile(
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => DetailPopup(log: shown[index]),
+                      );
+                    },
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
