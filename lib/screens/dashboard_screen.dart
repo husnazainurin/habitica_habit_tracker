@@ -280,6 +280,11 @@ class _OverviewLineChartCard extends StatelessWidget {
         ? 0.0
         : spots.map((s) => s.y).reduce((a, b) => a + b) / spots.length;
 
+    final highestSpot = spots.isEmpty
+        ? 0.0
+        : spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
+    final effectiveMaxY = maxY > highestSpot ? maxY : (highestSpot > 0 ? highestSpot : 1.0);
+
     final double xInterval = (range == TimeRange.month && labels.length > 7)
         ? (labels.length / 5).ceilToDouble()
         : 1;
@@ -301,7 +306,7 @@ class _OverviewLineChartCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  'Avg: ${avg.toStringAsFixed(1)} / ${maxY.toInt()}',
+                  'Avg: ${avg.toStringAsFixed(1)} / ${effectiveMaxY.toInt()}',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Colors.teal,
                     fontWeight: FontWeight.bold,
@@ -316,6 +321,7 @@ class _OverviewLineChartCard extends StatelessWidget {
                 LineChartData(
                   minY: 0,
                   maxY: maxY,
+                  clipData: const FlClipData.all(),
                   gridData: const FlGridData(
                     show: true,
                     drawVerticalLine: false,
