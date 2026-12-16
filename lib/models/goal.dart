@@ -11,6 +11,7 @@ class Goal {
     required this.cheatDay,
   });
 
+  // Convert Dart Goal object into JSON
   Map<String, dynamic> toJson() => {
         'waterTarget': waterTarget,
         'sleepTarget': sleepTarget,
@@ -18,6 +19,7 @@ class Goal {
         'cheatDay': cheatDay,
       };
 
+  // Convert JSON back into Dart Goal object
   factory Goal.fromJson(Map<String, dynamic> json) => Goal(
         waterTarget: (json['waterTarget'] as num).toInt(),
         sleepTarget: (json['sleepTarget'] as num).toDouble(),
