@@ -39,10 +39,11 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
   }
 
   // DELETE HABIT
-  void _deleteHabit(int index) {
+  Future<void> _deleteHabit(int index) async {
     setState(() {
       _habits.removeAt(index);
     });
+    await _storage.save(_habits); 
   }
 
   @override
