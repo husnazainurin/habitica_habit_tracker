@@ -26,8 +26,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _sortedLogs = List<DailyLog>.from(sampleLogs)
       ..sort((a, b) => a.date.compareTo(b.date));
 
-    final latest =
-        _sortedLogs.isNotEmpty ? _sortedLogs.last.date : DateTime.now();
+    final latest = _sortedLogs.isNotEmpty
+        ? _sortedLogs.last.date
+        : DateTime.now();
     _selectedMonth = DateTime(latest.year, latest.month);
   }
 
@@ -83,25 +84,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     for (final log in monthLogs) {
       final weekIndex = ((log.date.day - 1) ~/ 7).clamp(0, 3);
-      if (habitIndex < log.habitHistory.length && log.habitHistory[habitIndex]) {
+      if (habitIndex < log.habitHistory.length &&
+          log.habitHistory[habitIndex]) {
         weeklyCounts[weekIndex]++;
       }
     }
     return weeklyCounts;
   }
 
+  /// Counts consecutive days (walking backwards from the latest log) that habit [habitIndex] was true
+  int _calculateHabitStreak(int habitIndex) {
+    int streak = 0;
+    for (final log in _sortedLogs.reversed) {
+      if (habitIndex < log.habitHistory.length &&
+          log.habitHistory[habitIndex]) {
+        streak++;
+      } else {
+        break; // Streak breaks on the first missed day
+      }
+    }
+    return streak;
+  }
+
   @override
   Widget build(BuildContext context) {
     final overviewData = _buildOverviewData();
-    final maxHabits =
-        sampleHabits.isEmpty ? 1.0 : sampleHabits.length.toDouble();
+    final maxHabits = sampleHabits.isEmpty
+        ? 1.0
+        : sampleHabits.length.toDouble();
 
     return Scaffold(
       appBar: AppBar(title: const Text('My Life in Progress')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // 1. Week / Month Toggle for Daily Overview
+          // Habit Streak Cards at the top
+          Row(
+            children: [
+              const Icon(
+                Icons.local_fire_department_rounded,
+                color: Colors.deepOrange,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Current Streaks',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 148,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: sampleHabits.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final habit = sampleHabits[index];
+                final streak = _calculateHabitStreak(index);
+                return _HabitStreakCard(habit: habit, streak: streak);
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+          // Week / Month Toggle for Daily Overview
           SegmentedButton<TimeRange>(
             segments: const [
               ButtonSegment(value: TimeRange.week, label: Text('Week')),
@@ -188,9 +235,9 @@ class _OverviewLineChartCard extends StatelessWidget {
                 Text(
                   'Avg: ${avg.toStringAsFixed(1)} / ${maxY.toInt()}',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: Colors.teal,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    color: Colors.teal,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),
@@ -298,17 +345,26 @@ class _MonthSelectorHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const monthNames = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
 
     return Row(
       children: [
         Text(
           'Habit Breakdown',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const Spacer(),
         IconButton(
@@ -367,9 +423,9 @@ class _HabitHorizontalBarCard extends StatelessWidget {
                 Text(
                   '$totalDays days',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: habit.color,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    color: habit.color,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),
@@ -415,6 +471,117 @@ class _HabitHorizontalBarCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HabitStreakCard extends StatelessWidget {
+  final Habit habit;
+  final int streak;
+
+  const _HabitStreakCard({required this.habit, required this.streak});
+
+  @override
+  Widget build(BuildContext context) {
+    final isHot = streak > 0;
+
+    return Container(
+      width: 138,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isHot
+              ? [habit.color.withValues(alpha: 0.85), habit.color]
+              : [Colors.grey.shade400, Colors.grey.shade500],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: (isHot ? habit.color : Colors.grey).withValues(alpha: 0.28),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // Subtle oversized background icon for a playful look
+          Positioned(
+            right: -10,
+            bottom: -10,
+            child: Icon(
+              habit.icon,
+              size: 68,
+              color: Colors.white.withValues(alpha: 0.16),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top row: Habit icon pill + Flame badge
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(habit.icon, color: Colors.white, size: 16),
+                  ),
+                  const Spacer(),
+                  Text(
+                    isHot ? '🔥' : '💤',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ],
+              ),
+              const Spacer(),
+
+              // Big Streak Number + "days" label
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '$streak',
+                    style: const TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      height: 1.0,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    streak == 1 ? 'day' : 'days',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+
+              // Habit Name
+              Text(
+                habit.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-//import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
+import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
 import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
-//import 'package:habitica_habit_tracker/screens/home.dart';
+import 'package:habitica_habit_tracker/screens/home.dart';
 import 'package:habitica_habit_tracker/screens/profile_screen.dart';
-//import 'package:habitica_habit_tracker/shell_screen.dart';
+import 'package:habitica_habit_tracker/shell_screen.dart';
 
 void main() {
   runApp(const Habitica());
@@ -57,7 +57,9 @@ class _HabiticaState extends State<Habitica> {
           primary: Color(0xFF561C24), // Primary colour
           onPrimary: Colors.white, // Text/icons on primary
           onPrimaryContainer: Color(0xFF6D2932),
-          secondary: Color(0xFFC7B7A3), // Secondary colour // Cards and surfaces
+          secondary: Color(
+            0xFFC7B7A3,
+          ), // Secondary colour // Cards and surfaces
           onSecondary: Colors.white, // Text/icons on secondary
           onSecondaryContainer: Color.fromARGB(255, 255, 245, 233),
           error: Colors.red, // Error colour
@@ -80,17 +82,12 @@ class _HabiticaState extends State<Habitica> {
         ),
         textTheme: _textTheme,
       ),
-      home: const DashboardScreen(),
-      //home: ShellScreen(
-       // isDarkMode: isDarkMode,
-        //onThemeChanged: _setDarkMode,
-      //),
+
+      home: ShellScreen(isDarkMode: isDarkMode, onThemeChanged: _setDarkMode),
       routes: {
-        '/profile': (context) => ProfileScreen(
-              isDarkMode: isDarkMode,
-              onThemeChanged: _setDarkMode,
-            ),
-        //'/add_edit': (context) => const GoalAddEditScreen(),
+        '/profile': (context) =>
+            ProfileScreen(isDarkMode: isDarkMode, onThemeChanged: _setDarkMode),
+        '/add_edit': (context) => const GoalAddEditScreen(),
         '/detail': (context) => const DashboardScreen(),
       },
     );
