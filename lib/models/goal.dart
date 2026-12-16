@@ -12,16 +12,20 @@ class Goal {
   });
 
   Map<String, dynamic> toJson() => {
-    'waterTarget': waterTarget,
-    'sleepTarget': sleepTarget,
-    'exerciseDay': exerciseDay,
-    'cheatDay': cheatDay,
-  };
+        'waterTarget': waterTarget,
+        'sleepTarget': sleepTarget,
+        'exerciseDay': exerciseDay,
+        'cheatDay': cheatDay,
+      };
 
-  factory Goal.fromJson(Map<String, dynamic> j) => Goal(
-    waterTarget: j['waterTarget'],
-    sleepTarget: j['sleepTarget'],
-    cheatDay: j['cheatDay'],
-    exerciseDay: j['exerciseDay'],
-  );
+  factory Goal.fromJson(Map<String, dynamic> json) => Goal(
+        waterTarget: (json['waterTarget'] as num).toInt(),
+        sleepTarget: (json['sleepTarget'] as num).toDouble(),
+        exerciseDay: List<int>.from(
+          (json['exerciseDay'] as List).map((day) => (day as num).toInt()),
+        ),
+        cheatDay: List<int>.from(
+          (json['cheatDay'] as List).map((day) => (day as num).toInt()),
+        ),
+      );
 }

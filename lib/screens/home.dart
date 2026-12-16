@@ -5,11 +5,11 @@ import 'package:habitica_habit_tracker/models/goal.dart';
 import 'package:habitica_habit_tracker/data/daily_logs.dart';
 import 'package:intl/intl.dart';
 
-class DailyChecklistScreen extends StatefulWidget {
-  const DailyChecklistScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
 
   @override
-  State<DailyChecklistScreen> createState() => _DailyChecklistScreen();
+  State<HomeScreen> createState() => _HomeScreen();
 }
 
 class _StreakHero extends StatelessWidget {
@@ -140,7 +140,7 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
-class _DailyChecklistScreen extends State<DailyChecklistScreen> {
+class _HomeScreen extends State<HomeScreen> {
   late List<DailyLog> _dailyLogs;
   late Goal _goal;
 
@@ -221,7 +221,7 @@ class _DailyChecklistScreen extends State<DailyChecklistScreen> {
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                     TextButton(
-                      onPressed:(){
+                      onPressed: () {
                         Navigator.pushNamed(context, '/detail');
                       },
                       child: const Text(

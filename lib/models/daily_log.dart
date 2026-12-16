@@ -18,20 +18,20 @@ class DailyLog {
   });
 
   Map<String, dynamic> toJson() => {
-    'date': date.toIso8601String(),
-    'waterGlasses': waterGlasses,
-    'sleepHours': sleepHours,
-    'isNoSugar': isNoSugar,
-    'didExercise': didExercise,
-    'achieve': achieve,
-  };
+        'date': date.toIso8601String(),
+        'waterGlasses': waterGlasses,
+        'sleepHours': sleepHours,
+        'isNoSugar': isNoSugar,
+        'didExercise': didExercise,
+        'achieve': achieve,
+      };
 
-  factory DailyLog.fromJson(Map<String, dynamic> j) => DailyLog(
-    date : DateTime.parse(j['date']),
-    waterGlasses: j['waterGlasses'],
-    sleepHours: (j['sleepHours'] as num).toDouble(),
-    isNoSugar: j['isNoSugar'],
-    didExercise: j['didExercise'],
-    achieve: j['achieve'],
-  );
+  factory DailyLog.fromJson(Map<String, dynamic> json) => DailyLog(
+        date: DateTime.parse(json['date'] as String),
+        waterGlasses: (json['waterGlasses'] as num).toInt(),
+        sleepHours: (json['sleepHours'] as num).toDouble(),
+        isNoSugar: json['isNoSugar'] as bool,
+        didExercise: json['didExercise'] as bool,
+        achieve: json['achieve'] as bool,
+      );
 }
