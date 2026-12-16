@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -32,7 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _sleepGoalHours = '8';
   String _activeGoalMinutes = '30';
 
-  File? _profileImage;
+  Uint8List? _profileImageBytes;
 
   final _nicknameCtrl = TextEditingController();
   final _fullNameCtrl = TextEditingController();
@@ -85,14 +85,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _pickImage() async {
-    final XFile? picked = await _picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-    );
-    if (picked != null) {
-      setState(() {
-        _profileImage = File(picked.path);
-      });
+    try {
+      final XFile? picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (picked != null) {
+        final bytes = await picked.readAsBytes();
+        if (!mounted) return;
+        setState(() {
+          _profileImageBytes = bytes;
+        });
+      }
+    } catch (e) {
+      debugPrint('Image pick failed: $e');
     }
   }
 
@@ -121,8 +127,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   ImageProvider _avatarProvider() {
-    if (_profileImage != null) {
-      return FileImage(_profileImage!);
+    if (_profileImageBytes != null) {
+      return MemoryImage(_profileImageBytes!);
     }
     return const NetworkImage('https://picsum.photos/200');
   }
@@ -169,7 +175,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     CircleAvatar(
                       radius: 28,
+                      backgroundColor: colorScheme.surfaceContainerHighest,
                       backgroundImage: _avatarProvider(),
+                      onBackgroundImageError: (exception, stackTrace) {
+                        debugPrint('Drawer avatar load error: $exception');
+                      },
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -183,9 +193,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         _fullName,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onPrimaryContainer.withValues(
-                            alpha: 0.85,
-                          ),
+                          color: colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
                         ),
                       ),
                   ],
@@ -234,7 +242,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   CircleAvatar(
                     radius: 48,
+                    backgroundColor: colorScheme.primaryContainer,
                     backgroundImage: _avatarProvider(),
+                    onBackgroundImageError: (exception, stackTrace) {
+                      debugPrint('Avatar load error: $exception');
+                    },
                   ),
                   if (_editing)
                     Positioned(
@@ -572,3 +584,4 @@ class _DemoRow extends StatelessWidget {
     );
   }
 }
+
