@@ -1,20 +1,28 @@
 import 'dart:typed_data'; // Provides Uint8List for storing raw image bytes in memory
 
 import 'package:flutter/material.dart'; // Core Flutter Material Design UI widgets and theming
+import 'package:habitica_habit_tracker/data/habits.dart'; // Imports sampleHabits list
+import 'package:habitica_habit_tracker/models/habit.dart'; // Imports Habit model
 import 'package:image_picker/image_picker.dart'; // Package for picking images from gallery or camera
 
 // ============================================================================
 // 1. PROFILE SCREEN WIDGET (Stateful entry point)
 // ============================================================================
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({
+  ProfileScreen({
     super.key,
     required this.isDarkMode, // Current dark/light theme state passed from parent
     required this.onThemeChanged, // Callback to toggle app theme mode
-  });
+    List<Habit>? habits, // Optional live habits list; defaults to sampleHabits
+    this.remindersEnabled, // Optional external reminder state
+    this.onRemindersChanged, // Optional callback when reminders switch changes
+  }) : habits = habits ?? sampleHabits;
 
   final bool isDarkMode;
   final ValueChanged<bool> onThemeChanged;
+  final List<Habit> habits;
+  final bool? remindersEnabled;
+  final ValueChanged<bool>? onRemindersChanged;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -28,20 +36,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final ImagePicker _picker = ImagePicker();
 
   // --- Saved Profile State ---
-  String _nickname = 'Guest User';
-  String _fullName = 'Alex Tan';
+  String _nickname = 'User Nickname';
+  String _fullName = 'User Full Name';
   String _bio = 'Wanna keep healthy and strong';
-  String _gender = 'Female';
-  String _heightCm = '170';
-  String _weightKg = '65';
-  String _age = '24';
+  String _gender = 'Male';
+  String _heightCm = '180';
+  String _weightKg = '75';
+  String _age = '28';
 
-  // --- Permissions & Habit Reminders ---
-  bool _waterReminderEnabled = true;
-  int _waterReminderMinutes = 60; // Remind every 60 minutes by default
-
-  bool _sleepReminderEnabled = true;
-  TimeOfDay _sleepTime = const TimeOfDay(hour: 23, minute: 0); // 11:00 PM default
+  // --- Reminder Toggle State ---
+  late bool _remindersEnabled;
 
   Uint8List? _profileImageBytes; // Saved profile picture bytes
 
@@ -69,7 +73,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _remindersEnabled = widget.remindersEnabled ?? true;
     _syncControllers();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.remindersEnabled != null &&
+        widget.remindersEnabled != oldWidget.remindersEnabled) {
+      _remindersEnabled = widget.remindersEnabled!;
+    }
   }
 
   // Copies saved values into text controllers and draft variables
@@ -94,6 +108,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _weightCtrl.dispose();
     _ageCtrl.dispose();
     super.dispose();
+  }
+
+  // Counts how many habits have at least one reminder time scheduled
+  int _habitsWithRemindersCount() {
+    return widget.habits
+        .where((habit) => habit.reminder != null && habit.reminder!.isNotEmpty)
+        .length;
   }
 
   // Opens gallery, reads selected image as bytes, and stores in draft image state
@@ -123,7 +144,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final nextFullName = _fullNameCtrl.text.trim();
         final nextBio = _bioCtrl.text.trim();
 
-        _nickname = nextNickname.isEmpty ? 'Guest User' : nextNickname;
+        _nickname = nextNickname.isEmpty ? 'Guess User' : nextNickname;
         _fullName = nextFullName;
         _bio = nextBio.isEmpty ? 'Wanna keep healthy and strong' : nextBio;
         _gender = _draftGender;
@@ -145,110 +166,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _syncControllers();
       _editing = false;
     });
-  }
-
-  // Opens a dialog letting the user pick how many minutes to be reminded for water
-  Future<void> _pickMinuteInterval({
-    required String title,
-    required int currentMinutes,
-    required ValueChanged<int> onSelected,
-  }) async {
-    int tempMinutes = currentMinutes;
-    final List<int> presets = [15, 30, 45, 60, 90, 120];
-
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        final colorScheme = Theme.of(dialogContext).colorScheme;
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setDialogState) {
-            return AlertDialog(
-              title: Text(title),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '$tempMinutes min',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.primary,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  Slider(
-                    value: tempMinutes.toDouble(),
-                    min: 5,
-                    max: 120,
-                    divisions: 23,
-                    label: '$tempMinutes min',
-                    activeColor: colorScheme.primary,
-                    onChanged: (val) {
-                      setDialogState(() => tempMinutes = val.round());
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: presets.map((m) {
-                      final selected = tempMinutes == m;
-                      return ChoiceChip(
-                        label: Text('$m min'),
-                        selected: selected,
-                        selectedColor: colorScheme.primary,
-                        labelStyle: TextStyle(
-                          color: selected
-                              ? Colors.white
-                              : colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        onSelected: (_) {
-                          setDialogState(() => tempMinutes = m);
-                        },
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colorScheme.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    onSelected(tempMinutes);
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Set'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  // Opens TimePicker so the user can choose what time they have to sleep
-  Future<void> _pickSleepTime() async {
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: _sleepTime,
-      helpText: 'Select your target sleep time',
-    );
-    if (picked != null) {
-      setState(() {
-        _sleepTime = picked;
-      });
-    }
   }
 
   // Returns draft image while editing, saved image in view mode, or fallback network avatar
@@ -287,6 +204,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final bmi = _calculateBmi();
+    final scheduledCount = _habitsWithRemindersCount();
+    final totalCount = widget.habits.length;
 
     final cardShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
@@ -546,7 +465,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Demographics & BMI',
+                        'Personal Info',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -589,7 +508,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 16),
 
               // ==============================================================
-              // 3. DEVICE PERMISSIONS (Dark Mode, Water Minutes & Sleep Time)
+              // 3. DEVICE PERMISSIONS (Dark Mode & Reminders On/Off)
               // ==============================================================
               Text(
                 'Device Permissions',
@@ -625,88 +544,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         color: Colors.white.withValues(alpha: 0.2),
                       ),
 
-                      // 2. Water Tracking Reminder (user picks minutes)
+                      // 2. Reminders (simple on/off linked to habits)
                       _PermissionRow(
-                        icon: Icons.water_drop_outlined,
-                        title: 'Water Tracking Reminder',
-                        subtitle: _waterReminderEnabled
-                            ? 'Remind every $_waterReminderMinutes min (tap badge to change)'
-                            : 'Water tracking reminder off',
-                        value: _waterReminderEnabled,
-                        onChanged: (val) =>
-                            setState(() => _waterReminderEnabled = val),
-                        trailingExtra: _waterReminderEnabled
-                            ? InkWell(
-                                onTap: () => _pickMinuteInterval(
-                                  title: 'Water Reminder Minutes',
-                                  currentMinutes: _waterReminderMinutes,
-                                  onSelected: (mins) => setState(
-                                    () => _waterReminderMinutes = mins,
-                                  ),
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '$_waterReminderMinutes min',
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : null,
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 68,
-                        endIndent: 16,
-                        color: Colors.white.withValues(alpha: 0.2),
-                      ),
-
-                      // 3. Sleeping Time Reminder (user picks sleep time)
-                      _PermissionRow(
-                        icon: Icons.bedtime_outlined,
-                        title: 'Sleeping Time Reminder',
-                        subtitle: _sleepReminderEnabled
-                            ? 'Sleep at ${_sleepTime.format(context)} (tap time to change)'
-                            : 'Sleeping time reminder off',
-                        value: _sleepReminderEnabled,
-                        onChanged: (val) =>
-                            setState(() => _sleepReminderEnabled = val),
-                        trailingExtra: _sleepReminderEnabled
-                            ? InkWell(
-                                onTap: _pickSleepTime,
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    _sleepTime.format(context),
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : null,
+                        icon: Icons.notifications_none_outlined,
+                        title: 'Reminders',
+                        subtitle: _remindersEnabled
+                            ? 'Reminder On'
+                            : 'Reminder Off',
+                        value: _remindersEnabled,
+                        onChanged: (val) {
+                          setState(() => _remindersEnabled = val);
+                          widget.onRemindersChanged?.call(val);
+                        },
                       ),
                     ],
                   ),
