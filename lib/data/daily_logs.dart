@@ -4,7 +4,7 @@ final List<DailyLog> sampleLogs = [
   DailyLog(
     date: DateTime(2026, 12, 16),
     numHabit: 4,
-    habitHistory: [true, true, true, true],
+    habitHistory: [false, true, true, true],
     achieved: true,
   ),
   DailyLog(
