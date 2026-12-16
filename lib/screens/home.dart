@@ -31,7 +31,7 @@ class _StreakHero extends StatelessWidget {
         children: [
           Icon(
             Icons.local_fire_department_sharp,
-            color: Theme.of(context).colorScheme.onSurface,
+            color: const Color.fromARGB(255, 255, 85, 0),
             size: 52,
           ),
           Text(
@@ -273,11 +273,14 @@ class _HomeScreen extends State<HomeScreen> {
                       backgroundColor: Theme.of(context).colorScheme.secondary,
                       child: Text(DateFormat('E').format(shown[index].date)),
                     ),
-                    tileColor: Colors.white,
+                    tileColor: const Color.fromARGB(255, 255, 255, 255),
                     title: Text(
                       DateFormat('EEEE, dd MMM').format(shown[index].date),
+                      style: TextStyle(
+                      color: Colors.black,), // Built-in color
                     ),
-                    subtitle: const Text('Daily progress'),
+                    subtitle: const Text('Daily progress',style: TextStyle(
+                      color: Colors.black), ),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   );
                 },
