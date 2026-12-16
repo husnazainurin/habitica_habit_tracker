@@ -90,7 +90,35 @@ class _HomeScreen extends State<HomeScreen> {
     final shown = _dailyLogs.take(7).toList();
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: PreferredSize(
+        // Add your desired top margin (e.g., 20) to the standard toolbar height
+        preferredSize: const Size.fromHeight(kToolbarHeight + 20),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 20, left: 16, right: 16),
+          child: AppBar(
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+            ),
+            title: Text(
+              'Habitica',
+              style: Theme.of(context).textTheme.headlineLarge
+                  ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+            ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: CircleAvatar(
+                  radius: 24,
+                  child: Icon(
+                    Icons.person,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -99,12 +127,78 @@ class _HomeScreen extends State<HomeScreen> {
               // Hero Widget
               _StreakHero(streakCounter),
 
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: GridView.builder(
+                    padding: const EdgeInsets.all(8),
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                        ),
+                    itemCount: _habits.length,
+                    itemBuilder: (context, index) {
+                      return Container(
+                        height: 100,
+                        color: Theme.of(context).colorScheme.secondary,
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(_habits[index].icon, size: 40),
+                              const SizedBox(height: 8),
+                              Text(
+                                _habits[index].name,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Daily Logs',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pushNamed(context, '/detail');
+                      },
+                      child: const Text(
+                        'View Dashboard',
+                        style: TextStyle(decoration: TextDecoration.underline),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
               ListView.separated(
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 12),
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.all(8),
                 itemCount: shown.length,
                 itemBuilder: (context, index) {
                   return ListTile(

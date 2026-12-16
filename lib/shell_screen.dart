@@ -1,7 +1,5 @@
 import 'package:habitica_habit_tracker/screens/home.dart';
-import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
-import 'package:habitica_habit_tracker/screens/profile_screen.dart';
-import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
+
 import 'package:flutter/material.dart';
 
 class ShellScreen extends StatefulWidget {
@@ -28,12 +26,6 @@ class ShellScreenState extends State<ShellScreen> {
         index: _tab,
         children: [
           HomeScreen(),
-          GoalAddEditScreen(),
-          DashboardScreen(),
-          ProfileScreen(
-            isDarkMode: widget.isDarkMode,
-            onThemeChanged: widget.onThemeChanged,
-          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -46,20 +38,11 @@ class ShellScreenState extends State<ShellScreen> {
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.edit_outlined),
-            selectedIcon: Icon(Icons.edit),
-            label: 'Add/Edit',
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home2',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.analytics_outlined),
-            selectedIcon: Icon(Icons.analytics),
-            label: 'Dashboard',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
+
         ],
       ),
     );
