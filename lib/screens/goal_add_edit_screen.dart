@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:habitica_habit_tracker/models/habit.dart';
+import 'package:habitica_habit_tracker/screens/add_habit.dart';
 
 import '../services/storage_service.dart';
 
@@ -8,48 +8,85 @@ class GoalAddEditScreen extends StatefulWidget {
   const GoalAddEditScreen({super.key});
 
   @override
-  State<GoalAddEditScreen> createState() => _GoalAddEditScreen();
+  State<GoalAddEditScreen> createState() => _GoalAddEditScreenState();
 }
 
-class _OpenHabitEditor extends StatelessWidget {
-  final Habit? habit;
-
-  const _OpenHabitEditor({this.habit});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        
-      ],
-    
-    );
-  }
-}
-
-class _GoalAddEditScreen extends State<GoalAddEditScreen> {
+class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
   final _storage = LocalStorage();
   List<Habit> _habits = [];
 
   @override
   void initState() {
     super.initState();
-    _storage.load().then((items) {
-      if (!mounted) return;
-      setState(() => _habits = items);
-    });
+    _loadHabits();
   }
 
-  // NAVIGATION ---------------------------------------------
+  // Loads saved habits from local storage
+  Future<void> _loadHabits() async {
+    final items = await _storage.load();
+    if (!mounted) return;
+    setState(() => _habits = List<Habit>.from(items));
+  }
 
-  void _openHabitEditor([Habit? habit]) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => _OpenHabitEditor(habit: habit),
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // Confirms before deleting a habit
+  Future<bool?> _confirmDelete(String habitName) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Habit'),
+        content: Text('Are you sure you want to delete "$habitName"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
       ),
     );
+  }
+
+  // Opens AddHabitScreen for adding (index == null) or editing (index != null)
+  Future<void> _openHabitEditor([int? index]) async {
+    final isEditing = index != null;
+    final result = await Navigator.of(context).push<Habit>(
+      MaterialPageRoute(
+        builder: (_) =>
+            AddHabitScreen(initialHabit: isEditing ? _habits[index] : null),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      if (isEditing) {
+        _habits[index] = result;
+      } else {
+        _habits.add(result);
+      }
+    });
+
+    await _storage.save(_habits);
+    _showMessage('"${result.name}" ${isEditing ? 'updated' : 'added'}');
+  }
+
+  // Deletes habit at index and saves to storage
+  Future<void> _deleteHabit(int index) async {
+    final removedName = _habits[index].name;
+    setState(() {
+      _habits.removeAt(index);
+    });
+    await _storage.save(_habits);
+    _showMessage('"$removedName" deleted');
   }
 
   @override
@@ -57,38 +94,34 @@ class _GoalAddEditScreen extends State<GoalAddEditScreen> {
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F5F0),
       appBar: AppBar(
-        title: const Text('Manage Your Habits'),
+        backgroundColor: const Color(0xFFF6F5F0),
+        elevation: 0,
+        title: const Text(
+          'Manage Your Habits',
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
+        ),
       ),
-
-      // ADD BUTTON -----------------------------------------
-
-      floatingActionButtonLocation:
-          FloatingActionButtonLocation.endFloat,
-
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openHabitEditor(),
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         icon: const Icon(Icons.add),
         label: const Text(
           'Add Habit',
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
-
-      // BODY ------------------------------------------------
-
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
         child: _habits.isEmpty
             ? const Center(
                 child: Text(
                   'No habits yet. Tap "Add Habit" below to create one.',
-                  style: TextStyle(fontSize: 14),
+                  style: TextStyle(fontSize: 14, color: Colors.black54),
                 ),
               )
             : ListView.builder(
@@ -96,43 +129,55 @@ class _GoalAddEditScreen extends State<GoalAddEditScreen> {
                 itemBuilder: (context, index) {
                   final habit = _habits[index];
 
-                  return Card(
-                    color: Colors.white,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor:
-                            habit.color.withValues(alpha: 0.16),
-                        child: Icon(
-                          habit.icon,
-                          color: habit.color,
-                        ),
+                  return Dismissible(
+                    key: ValueKey('${habit.name}-$index'),
+                    direction: DismissDirection.endToStart,
+                    confirmDismiss: (_) => _confirmDelete(habit.name),
+                    onDismissed: (_) => _deleteHabit(index),
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: colors.error,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      title: Text(
-                        habit.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                      child: Icon(Icons.delete, color: colors.onError),
+                    ),
+                    child: Card(
+                      color: Colors.white,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: habit.color.withValues(alpha: 0.16),
+                          child: Icon(habit.icon, color: habit.color),
                         ),
-                      ),
-                      subtitle: Text(
-                        habit.reminder?.isNotEmpty == true
-                            ? habit.reminder!
-                                .map((t) => t.format(context))
-                                .join(', ')
-                            : 'No reminder',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.black54,
+                        title: Text(
+                          habit.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                         ),
-                      ),
-                      trailing: IconButton(
-                        icon: const Icon(
-                          Icons.edit_outlined,
-                          color: Colors.black87,
+                        subtitle: Text(
+                          habit.reminder?.isNotEmpty == true
+                              ? habit.reminder!
+                                    .map((t) => t.format(context))
+                                    .join(', ')
+                              : 'No reminder',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.black54,
+                          ),
                         ),
-                        onPressed: () => _openHabitEditor(habit),
-                        tooltip: 'Edit ${habit.name}',
+                        trailing: IconButton(
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            color: Colors.black87,
+                          ),
+                          onPressed: () => _openHabitEditor(index),
+                          tooltip: 'Edit ${habit.name}',
+                        ),
                       ),
                     ),
                   );
