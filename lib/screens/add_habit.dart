@@ -1,16 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:habitica_habit_tracker/models/habit.dart';
 
-class AddHabitDialog extends StatefulWidget {
-  const AddHabitDialog({super.key});
+class AddHabitScreen extends StatefulWidget {
+  final Habit? initialHabit;
+
+  const AddHabitScreen({super.key, this.initialHabit});
 
   @override
-  State<AddHabitDialog> createState() => _AddHabitDialogState();
+  State<AddHabitScreen> createState() => _AddHabitScreenState();
 }
 
-class _AddHabitDialogState extends State<AddHabitDialog> {
+class _AddHabitScreenState extends State<AddHabitScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController();
+  late final TextEditingController _nameCtrl;
+
+  // Preset icons for quick selection
+  final List<IconData> _icons = const [
+    Icons.water_drop_rounded,
+    Icons.bed_rounded,
+    Icons.fitness_center_rounded,
+    Icons.no_food_rounded,
+    Icons.eco_rounded,
+    Icons.local_cafe_rounded,
+    Icons.nightlight_round,
+    Icons.menu_book_rounded,
+    Icons.star_rounded,
+    Icons.directions_run_rounded,
+  ];
+
+  // Preset colors matching your theme
+  final Map<String, Color> _colorOptions = const {
+    'MAROON': Color(0xFF561C24),
+    'BLUE': Colors.blue,
+    'PURPLE': Colors.deepPurple,
+    'ORANGE': Colors.orange,
+    'GREEN': Colors.green,
+    'TEAL': Colors.teal,
+    'INDIGO': Colors.indigo,
+    'PINK': Colors.pink,
+    'AMBER': Colors.amber,
+    'SLATE': Colors.blueGrey,
+  };
+
+  late int _selectedIconIndex;
+  late Color _selectedColor;
+  TimeOfDay? _reminder;
+
+  bool get _isEditing => widget.initialHabit != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialHabit;
+    _nameCtrl = TextEditingController(text: initial?.name ?? '');
+
+    final iconIdx = initial != null ? _icons.indexOf(initial.icon) : 0;
+    _selectedIconIndex = iconIdx >= 0 ? iconIdx : 0;
+
+    _selectedColor = _colorOptions.values.firstWhere(
+      (c) => c.toARGB32() == initial?.color.toARGB32(),
+      orElse: () => const Color(0xFF561C24),
+    );
+
+    _reminder = initial?.reminder?.firstOrNull;
+  }
 
   @override
   void dispose() {
@@ -18,13 +71,27 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
     super.dispose();
   }
 
-  void _submit() {
+  // Opens time picker for reminder
+  Future<void> _pickReminderTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _reminder ?? const TimeOfDay(hour: 8, minute: 30),
+    );
+    if (picked != null && mounted) {
+      setState(() => _reminder = picked);
+    }
+  }
+
+  // Validates form and returns Habit to caller
+  void _saveHabit() {
     if (!_formKey.currentState!.validate()) return;
 
     final habit = Habit(
       name: _nameCtrl.text.trim(),
-      icon: Icons.local_drink,
-      color: Colors.blue,
+      icon: _icons[_selectedIconIndex],
+      color: _selectedColor,
+      reminder: _reminder != null ? [_reminder!] : null,
+      completed: widget.initialHabit?.completed ?? false,
     );
 
     Navigator.pop(context, habit);
@@ -32,18 +99,54 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add a habit'),
+    final reminderText = _reminder != null
+        ? _reminder!.format(context)
+        : 'None';
 
-      content: Form(
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F5F0),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF6F5F0),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close, color: Colors.black87),
+          onPressed: () => Navigator.pop(context),
+        ),
+        centerTitle: true,
+        title: Text(
+          _isEditing ? 'Edit Habit' : 'New Habit',
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saveHabit,
+            child: Text(
+              _isEditing ? 'SAVE' : 'CREATE',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+      body: Form(
         key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            // 1. Habit Name
+            _SectionCard(
+              title: 'HABIT NAME',
+              child: TextFormField(
                 controller: _nameCtrl,
-                decoration: const InputDecoration(labelText: 'Habit Name'),
+                decoration: const InputDecoration(
+                  hintText: 'e.g. Drink Water',
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                style: const TextStyle(fontSize: 18, color: Colors.black87),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Please enter a habit name';
@@ -51,19 +154,179 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
                   return null;
                 },
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 16),
+
+            // 2. Icon Picker
+            _SectionCard(
+              title: 'ICON',
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _icons.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 5,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                ),
+                itemBuilder: (context, index) {
+                  final selected = index == _selectedIconIndex;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _selectedIconIndex = index),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? _selectedColor.withValues(alpha: 0.2)
+                            : const Color(0xFFF6F5F0),
+                        borderRadius: BorderRadius.circular(10),
+                        border: selected
+                            ? Border.all(color: Colors.black87, width: 2)
+                            : null,
+                      ),
+                      child: Icon(
+                        _icons[index],
+                        color: selected ? _selectedColor : Colors.black54,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 3. Color Picker
+            _SectionCard(
+              title: 'COLOR',
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _colorOptions.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 5,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.9,
+                ),
+                itemBuilder: (context, index) {
+                  final entry = _colorOptions.entries.elementAt(index);
+                  final selected =
+                      entry.value.toARGB32() == _selectedColor.toARGB32();
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _selectedColor = entry.value),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          height: 40,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: entry.value,
+                            borderRadius: BorderRadius.circular(10),
+                            border: selected
+                                ? Border.all(color: Colors.black87, width: 2.5)
+                                : null,
+                          ),
+                          child: selected
+                              ? const Icon(
+                                  Icons.check,
+                                  color: Colors.white,
+                                  size: 20,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          entry.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: selected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 4. Reminder Time
+            _SectionCard(
+              title: 'REMINDER',
+              onTap: _pickReminderTime,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      reminderText,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  if (_reminder != null)
+                    IconButton(
+                      icon: const Icon(Icons.clear, size: 20),
+                      onPressed: () => setState(() => _reminder = null),
+                      tooltip: 'Clear reminder',
+                    ),
+                  Icon(Icons.notifications, color: _selectedColor),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
 
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+// Reusable white card container for each editor section
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final Widget child;
+  final VoidCallback? onTap;
+
+  const _SectionCard({required this.title, required this.child, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
         ),
-
-        ElevatedButton(onPressed: _submit, child: const Text('Add Habit')),
-      ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 10),
+            child,
+          ],
+        ),
+      ),
     );
   }
 }
