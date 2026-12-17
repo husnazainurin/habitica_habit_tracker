@@ -53,13 +53,11 @@ class _HabiticaState extends State<Habitica> {
         fontFamily: 'Segoe UI',
         colorScheme: const ColorScheme.light(
           surface: Color(0xFFfaf2f3),
-          onSurface: Color.fromARGB(255, 57, 23, 28),
-          primary: Color(0xFF561C24), // Primary colour
+          onSurface: Color(0xFF4A3028),
+          primary: Color(0xFF426B8F), // Primary colour
           onPrimary: Colors.white, // Text/icons on primary
           onPrimaryContainer: Color(0xFF6D2932),
-          secondary: Color(
-            0xFFC7B7A3,
-          ), // Secondary colour // Cards and surfaces
+          secondary: Color.fromARGB(255, 244, 194, 178), // Secondary colour // Cards and surfaces
           onSecondary: Colors.white, // Text/icons on secondary
           onSecondaryContainer: Color.fromARGB(255, 255, 245, 233),
           error: Colors.red, // Error colour
@@ -69,13 +67,13 @@ class _HabiticaState extends State<Habitica> {
       darkTheme: ThemeData(
         fontFamily: 'Segoe UI',
         colorScheme: const ColorScheme.dark(
-          surface: Color(0xFF1A1113),
-          onSurface: Color(0xFFF5E6E8),
-          primary: Color(0xFFD98A95),
+          surface: Color.fromARGB(255, 39, 30, 32),
+          onSurface: Color.fromARGB(255, 207, 197, 198),
+          primary: Color.fromARGB(255, 172, 207, 235),
           onPrimary: Color(0xFF3A0D14),
-          primaryContainer: Color(0xFF561C24),
-          onPrimaryContainer: Color(0xFFFFD9DF),
-          secondary: Color(0xFFC7B7A3),
+          primaryContainer: Color.fromARGB(255, 172, 207, 235),
+          onPrimaryContainer: Color.fromARGB(255, 241, 183, 193),
+          secondary: Color.fromARGB(255, 82, 72, 59),
           onSecondary: Color(0xFF2B2218),
           onSecondaryContainer: Color(0xFFF2E6D8),
           error: Colors.redAccent,

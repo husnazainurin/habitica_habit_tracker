@@ -265,7 +265,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: const Icon(
                             Icons.camera_alt,
                             size: 17,
-                            color: Colors.white,
+                            color: Color.fromARGB(255, 0, 0, 0),
                           ),
                         ),
                       ),
@@ -389,8 +389,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         foregroundColor: Colors.white,
                       ),
                       onPressed: _toggleEdit,
-                      icon: const Icon(Icons.save),
+                      icon: const Icon(Icons.save, color: Color.fromARGB(255, 0, 0, 0)),
                       label: const Text('Save'),
+
                     ),
                   ),
                 ],
@@ -420,7 +421,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _nickname,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: const Color.fromARGB(255, 0, 0, 0),
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -430,7 +431,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _fullName,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.85),
+                            color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.85),
                           ),
                         ),
                       ],
@@ -443,7 +444,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontStyle: FontStyle.italic,
-                          color: Colors.white,
+                          color: const Color.fromARGB(255, 0, 0, 0),
                         ),
                       ),
                     ],
@@ -468,7 +469,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         'Personal Info',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: const Color.fromARGB(255, 0, 0, 0),
                         ),
                       ),
                       Divider(
@@ -498,7 +499,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         'Note: BMI is a basic estimate based on height and weight and does not account for body composition or muscle mass.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.8),
+                          color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.8),
                         ),
                       ),
                     ],
@@ -589,13 +590,13 @@ class _DemoRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+            style: TextStyle(color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.85)),
           ),
           Text(
             value,
             style: const TextStyle(
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: Color.fromARGB(255, 0, 0, 0),
             ),
           ),
         ],
@@ -637,7 +638,7 @@ class _PermissionRow extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, size: 20, color: Colors.white),
+            child: Icon(icon, size: 20, color: const Color.fromARGB(255, 0, 0, 0)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -648,14 +649,14 @@ class _PermissionRow extends StatelessWidget {
                   title,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: const Color.fromARGB(255, 0, 0, 0),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.8),
                   ),
                 ),
               ],

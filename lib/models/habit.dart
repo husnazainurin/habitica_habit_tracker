@@ -25,18 +25,20 @@ class Habit {
 
   // Convert Habit object into JSON Map
   Map<String, dynamic> toJson() {
-    final iconName = _iconMap.entries
-        .firstWhere((entry) => entry.value == icon)
-        .key;
+    final matchedEntry = _iconMap.entries
+        .cast<MapEntry<String, IconData>?>()
+        .firstWhere(
+          (entry) => entry?.value.codePoint == icon.codePoint,
+          orElse: () => null,
+        );
 
     return {
       'name': name,
-      'icon': iconName,
+      'icon': matchedEntry?.key ?? 'water_drop',
       'color': color.toARGB32(),
-      'reminder': reminder?.map((time) => {
-        'hour': time.hour,
-        'minute': time.minute,
-      }).toList(),
+      'reminder': reminder
+          ?.map((time) => {'hour': time.hour, 'minute': time.minute})
+          .toList(),
       'completed': completed,
     };
   }
@@ -50,10 +52,7 @@ class Habit {
       reminder: json['reminder'] == null
           ? null
           : (json['reminder'] as List).map((time) {
-              return TimeOfDay(
-                hour: time['hour'],
-                minute: time['minute'],
-              );
+              return TimeOfDay(hour: time['hour'], minute: time['minute']);
             }).toList(),
       completed: json['completed'],
     );

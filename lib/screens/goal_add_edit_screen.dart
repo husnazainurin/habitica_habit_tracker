@@ -13,6 +13,7 @@ class GoalAddEditScreen extends StatefulWidget {
 
 class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
   final _storage = LocalStorage();
+
   List<Habit> _habits = [];
 
   @override
@@ -91,8 +92,6 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
       backgroundColor: const Color(0xFFF6F5F0),
       appBar: AppBar(
