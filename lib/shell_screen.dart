@@ -21,6 +21,7 @@ class ShellScreen extends StatefulWidget {
 class ShellScreenState extends State<ShellScreen> {
   int _tab = 0;
   final _homeKey = GlobalKey<HomeScreenState>();
+  final _dashboardKey = GlobalKey<DashboardScreenState>(); 
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +31,7 @@ class ShellScreenState extends State<ShellScreen> {
         children: [
           HomeScreen(key: _homeKey),
           GoalAddEditScreen(),
-          DashboardScreen(),
+          DashboardScreen(key : _dashboardKey),
           ProfileScreen(
             isDarkMode: widget.isDarkMode,
             onThemeChanged: widget.onThemeChanged,
@@ -43,6 +44,9 @@ class ShellScreenState extends State<ShellScreen> {
           setState(() => _tab = i);
           if (i == 0) {
             _homeKey.currentState?.refresh();
+          }
+          if (i == 2){
+            _dashboardKey.currentState?.refresh();
           }
         },
         destinations: const [

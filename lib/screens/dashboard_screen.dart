@@ -11,37 +11,35 @@ class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+  State<DashboardScreen> createState() => DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class DashboardScreenState extends State<DashboardScreen> {
   final _storage = LocalStorage();
   List<DailyLog> _sortedLogs = [];
   List<Habit> _habits = [];
   TimeRange _selectedRange = TimeRange.week;
   late DateTime _selectedMonth;
 
-
   @override
   void initState() {
     super.initState();
+    refresh();
+  }
+
+  Future<void> refresh() async {
     _storage.loadHabit().then((items) => setState(() => _habits = items));
     _storage.loadLog().then((items) {
       if (!mounted) return;
       items.sort((a, b) => a.date.compareTo(b.date));
-      setState(() =>
-        _sortedLogs = items);
-      
+      setState(() => _sortedLogs = items);
     });
-    
 
     final latest = _sortedLogs.isNotEmpty
         ? _sortedLogs.last.date
         : DateTime.now();
     _selectedMonth = DateTime(latest.year, latest.month);
   }
-
-
 
   void _changeMonth(int delta) {
     setState(() {
