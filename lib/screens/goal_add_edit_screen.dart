@@ -8,10 +8,10 @@ class GoalAddEditScreen extends StatefulWidget {
   const GoalAddEditScreen({super.key});
 
   @override
-  State<GoalAddEditScreen> createState() => _GoalAddEditScreenState();
+  State<GoalAddEditScreen> createState() => GoalAddEditScreenState();
 }
 
-class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
+class GoalAddEditScreenState extends State<GoalAddEditScreen> {
   final _storage = LocalStorage();
 
   List<Habit> _habits = [];
@@ -19,14 +19,15 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
   @override
   void initState() {
     super.initState();
-    _loadHabits();
+    refresh();
   }
 
-  // Loads saved habits from local storage
-  Future<void> _loadHabits() async {
-    final items = await _storage.loadHabit();
+  Future<void> refresh() async {
+    final habits = await _storage.loadHabit();
     if (!mounted) return;
-    setState(() => _habits = List<Habit>.from(items));
+    setState(() {
+      _habits = habits;
+    });
   }
 
   void _showMessage(String message) {
