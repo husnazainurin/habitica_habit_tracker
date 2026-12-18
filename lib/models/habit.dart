@@ -4,8 +4,8 @@ class Habit {
   final String name;
   final IconData icon;
   final Color color;
-  int? quantity;
-  int? count;
+  int quantity;
+  int count;
   final List<TimeOfDay>? reminder;
   bool completed;
 
