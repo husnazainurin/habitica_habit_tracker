@@ -17,10 +17,11 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final _storage = LocalStorage();
+  List<DailyLog> _sortedLogs = [];
   List<Habit> _habits = [];
   TimeRange _selectedRange = TimeRange.week;
   late DateTime _selectedMonth;
-  late final List<DailyLog> _sortedLogs;
+  
 
   @override
   void initState() {
