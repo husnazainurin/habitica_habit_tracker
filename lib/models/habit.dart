@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 class Habit {
+  final String id;
   final String name;
   final IconData icon;
   final Color color;
@@ -10,6 +11,7 @@ class Habit {
   bool completed;
 
   Habit({
+    String? id,
     required this.name,
     required this.icon,
     required this.color,
@@ -17,7 +19,7 @@ class Habit {
     this.count = 0,
     this.reminder,
     this.completed = false,
-  });
+  }): id = id ?? DateTime.now().microsecondsSinceEpoch.toString();
 
   // Map icon names to Flutter's built-in icons
   static const Map<String, IconData> _iconMap = {
@@ -43,6 +45,7 @@ class Habit {
         );
 
     return {
+      'id': id,
       'name': name,
       'icon': matchedEntry?.key ?? 'water_drop',
       'color': color.toARGB32(),
@@ -58,6 +61,7 @@ class Habit {
   // Convert JSON Map into Habit object
   factory Habit.fromJson(Map<String, dynamic> json) {
     return Habit(
+      id: json['id'] as String?,
       name: json['name'],
       icon: _iconMap[json['icon']] ?? Icons.help_outline,
       color: Color(json['color']),

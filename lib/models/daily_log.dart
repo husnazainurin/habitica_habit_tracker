@@ -1,22 +1,25 @@
 class DailyLog {
   final DateTime date;
   final int numHabit;
-  final List<bool> habitHistory;
+  final List<String> completedHabitID;
+  //final List<bool> habitHistory;
   bool achieved;
 
   DailyLog({
     required this.date,
     required this.numHabit,
+    List<String>? completedHabitID,
     List<bool>? habitHistory,
     this.achieved = false,
-  }) : habitHistory = habitHistory ?? List.filled(numHabit, false);
+  }) : completedHabitID = completedHabitID ?? [];
 
   // Convert DailyLog object into JSON Map
   Map<String, dynamic> toJson() {
     return {
       'date': date.toIso8601String(),
       'numHabit': numHabit,
-      'habitHistory': habitHistory,
+      'ID': completedHabitID,
+      //'habitHistory': habitHistory,
       'achieved': achieved,
     };
   }
@@ -26,8 +29,10 @@ class DailyLog {
     return DailyLog(
       date: DateTime.parse(json['date']),
       numHabit: json['numHabit'],
-      habitHistory: List<bool>.from(json['habitHistory']),
-      achieved: json['achieved'],
+      completedHabitID: json['habitHistory'] != null
+      ? List<String>.from(json['completedHabitID'])
+      : [],
+      achieved: json['achieved'] ?? false,
     );
   }
 }

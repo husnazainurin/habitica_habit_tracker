@@ -28,17 +28,20 @@ class DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> refresh() async {
-    _storage.loadHabit().then((items) => setState(() => _habits = items));
-    _storage.loadLog().then((items) {
-      if (!mounted) return;
-      items.sort((a, b) => a.date.compareTo(b.date));
-      setState(() => _sortedLogs = items);
-    });
+    final habits = await _storage.loadHabit();
+    final logs = await _storage.loadLog();
+    if (!mounted) return;
+
+    logs.sort((a, b) => a.date.compareTo(b.date));
+    setState(() {
+      _habits = habits;
+      _sortedLogs = logs;
 
     final latest = _sortedLogs.isNotEmpty
         ? _sortedLogs.last.date
         : DateTime.now();
     _selectedMonth = DateTime(latest.year, latest.month);
+    });
   }
 
   void _changeMonth(int delta) {
@@ -69,7 +72,7 @@ class DashboardScreenState extends State<DashboardScreen> {
         for (int i = 0; i < recent.length; i++)
           FlSpot(
             i.toDouble(),
-            recent[i].habitHistory.where((done) => done).length.toDouble(),
+            recent[i].completedHabitID.length.toDouble(),
           ),
       ],
       labels: [
@@ -81,8 +84,8 @@ class DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Counts how many days habit at [habitIndex] was completed in Week 1-4 of _selectedMonth
-  List<int> _buildWeeklyHabitCounts(int habitIndex) {
+  /// Counts how many days habit at [habitID] was completed in Week 1-4 of _selectedMonth
+  List<int> _buildWeeklyHabitCounts(String habitID) {
     final monthLogs = _sortedLogs.where(
       (log) =>
           log.date.year == _selectedMonth.year &&
@@ -93,8 +96,7 @@ class DashboardScreenState extends State<DashboardScreen> {
 
     for (final log in monthLogs) {
       final weekIndex = ((log.date.day - 1) ~/ 7).clamp(0, 3);
-      if (habitIndex < log.habitHistory.length &&
-          log.habitHistory[habitIndex]) {
+      if (log.completedHabitID.contains(habitID)) {
         weeklyCounts[weekIndex]++;
       }
     }
@@ -102,11 +104,10 @@ class DashboardScreenState extends State<DashboardScreen> {
   }
 
   /// Counts consecutive days (walking backwards from the latest log) that habit [habitIndex] was true
-  int _calculateHabitStreak(int habitIndex) {
+  int _calculateHabitStreak(String habitID) {
     int streak = 0;
     for (final log in _sortedLogs.reversed) {
-      if (habitIndex < log.habitHistory.length &&
-          log.habitHistory[habitIndex]) {
+      if (log.completedHabitID.contains(habitID)) {
         streak++;
       } else {
         break; // Streak breaks on the first missed day
@@ -216,7 +217,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                     separatorBuilder: (_, _) => const SizedBox(width: 12),
                     itemBuilder: (context, index) {
                       final habit = _habits[index];
-                      final streak = _calculateHabitStreak(index);
+                      final streak = _calculateHabitStreak(habit.id);
                       return _HabitStreakCard(habit: habit, streak: streak);
                     },
                   ),
@@ -253,10 +254,10 @@ class DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 12),
 
           // 4. Dynamic Horizontal Bar Chart Card for EVERY habit in sampleHabits
-          for (int h = 0; h < _habits.length; h++) ...[
+          for (final habit in _habits) ...[
             _HabitHorizontalBarCard(
-              habit: _habits[h],
-              weeklyCounts: _buildWeeklyHabitCounts(h),
+              habit: habit,
+              weeklyCounts: _buildWeeklyHabitCounts(habit.id),
             ),
             const SizedBox(height: 16),
           ],

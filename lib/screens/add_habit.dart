@@ -93,6 +93,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     final int existingCount = widget.initialHabit?.count ?? 0;
 
     final habit = Habit(
+      id: widget.initialHabit?.id,
       name: _nameCtrl.text.trim(),
       icon: _icons[_selectedIconIndex],
       color: _selectedColor,
