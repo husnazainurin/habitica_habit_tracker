@@ -45,7 +45,6 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
   late int _selectedIconIndex;
   late Color _selectedColor;
-  TimeOfDay? _reminder;
 
   bool get _isEditing => widget.initialHabit != null;
 
@@ -64,7 +63,6 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       orElse: () => const Color(0xFF3F7BFF),
     );
 
-    _reminder = initial?.reminder?.firstOrNull;
   }
 
   @override
@@ -74,16 +72,6 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     super.dispose();
   }
 
-  // Opens time picker for reminder
-  Future<void> _pickReminderTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _reminder ?? const TimeOfDay(hour: 8, minute: 30),
-    );
-    if (picked != null && mounted) {
-      setState(() => _reminder = picked);
-    }
-  }
 
   // Validates form and returns Habit to caller
   void _saveHabit() {
@@ -99,7 +87,6 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       color: _selectedColor,
       quantity: qty,
       count: existingCount,
-      reminder: _reminder != null ? [_reminder!] : null,
       completed: existingCount >= qty,
     );
 
@@ -108,9 +95,6 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final reminderText = _reminder != null
-        ? _reminder!.format(context)
-        : 'None';
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -313,33 +297,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
               ),
             ),
             const SizedBox(height: 16),
-
-            // 5. Reminder Time
-            _SectionCard(
-              title: 'REMINDER',
-              onTap: _pickReminderTime,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      reminderText,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.surface,
-                      ),
-                    ),
-                  ),
-                  if (_reminder != null)
-                    IconButton(
-                      icon: const Icon(Icons.clear, size: 20),
-                      onPressed: () => setState(() => _reminder = null),
-                      tooltip: 'Clear reminder',
-                    ),
-                  Icon(Icons.notifications, color: _selectedColor),
-                ],
-              ),
-            ),
+           
           ],
         ),
       ),
@@ -351,15 +309,13 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 class _SectionCard extends StatelessWidget {
   final String title;
   final Widget child;
-  final VoidCallback? onTap;
 
-  const _SectionCard({required this.title, required this.child, this.onTap});
+  const _SectionCard({required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
