@@ -134,7 +134,7 @@ class GoalAddEditScreenState extends State<GoalAddEditScreen> {
                   final habit = _habits[index];
 
                   return Dismissible(
-                    key: ValueKey('${habit.name}-$index'),
+                    key: ValueKey(habit.id),
                     direction: DismissDirection.endToStart,
                     confirmDismiss: (_) => _confirmDelete(habit.name),
                     onDismissed: (_) => _deleteHabit(index),

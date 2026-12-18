@@ -4,8 +4,14 @@ import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
 import 'package:habitica_habit_tracker/screens/home.dart';
 import 'package:habitica_habit_tracker/screens/profile_screen.dart';
 import 'package:habitica_habit_tracker/shell_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('logs');
+  await prefs.remove('habits');
+
   runApp(const Habitica());
 }
 

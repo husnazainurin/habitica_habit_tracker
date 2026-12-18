@@ -175,7 +175,6 @@ class HomeScreenState extends State<HomeScreen> {
 
     final newLog = DailyLog(
       date: today,
-      numHabit: _habits.length,
       completedHabitID: _habits.map((h) => h.id).toList(),
       achieved: true,
     );
