@@ -316,7 +316,7 @@ class _OverviewLineChartCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  'Avg: ${avg.toStringAsFixed(1)} / ${effectiveMaxY.toInt()}',
+                  'Avg: ${avg.toStringAsFixed(1)}}',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Colors.teal,
                     fontWeight: FontWeight.bold,
