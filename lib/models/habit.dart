@@ -4,6 +4,8 @@ class Habit {
   final String name;
   final IconData icon;
   final Color color;
+  int ?quantity = 1;
+  int ?count = 0;
   final List<TimeOfDay>? reminder;
   bool completed;
 
@@ -11,6 +13,8 @@ class Habit {
     required this.name,
     required this.icon,
     required this.color,
+    this.quantity,
+    this.count,
     this.reminder,
     this.completed = false,
   });
@@ -49,6 +53,8 @@ class Habit {
       name: json['name'],
       icon: _iconMap[json['icon']] ?? Icons.help_outline,
       color: Color(json['color']),
+      quantity: json['quantity'] as int? ?? 1,
+      count: json['count'] as int? ?? 0,
       reminder: json['reminder'] == null
           ? null
           : (json['reminder'] as List).map((time) {

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:habitica_habit_tracker/data/habits.dart';
 import 'package:habitica_habit_tracker/data/daily_logs.dart';
 import 'package:habitica_habit_tracker/models/habit.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
@@ -212,6 +211,18 @@ class _HomeScreen extends State<HomeScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       _habits[index].name,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      'Target: ${_habits[index].quantity}',
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      'Count: ${_habits[index].count}',
                                       textAlign: TextAlign.center,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,

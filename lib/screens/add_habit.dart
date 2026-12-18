@@ -258,7 +258,32 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             ),
             const SizedBox(height: 16),
 
-            // 4. Reminder Time
+            // 4. Target Quantity
+            _SectionCard(
+              title: 'QUANTITY',
+              child: TextFormField(
+                controller: _nameCtrl,
+                decoration: const InputDecoration(
+                  hintText: 'e.g. 5',
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                style: const TextStyle(fontSize: 18, color: Colors.black87),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return '1';
+                  }
+                  else if (int.tryParse(value.trim()) == null) {
+                    return 'Please enter a valid whole number';
+                  }
+                  return null;
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 5. Reminder Time
             _SectionCard(
               title: 'REMINDER',
               onTap: _pickReminderTime,
