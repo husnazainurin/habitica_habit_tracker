@@ -3,8 +3,9 @@ import 'dart:typed_data'; // Provides Uint8List for storing raw image bytes in m
 import 'package:flutter/material.dart'; // Core Flutter Material Design UI widgets and theming
 import 'package:habitica_habit_tracker/data/habits.dart'; // Imports sampleHabits list
 import 'package:habitica_habit_tracker/models/habit.dart'; // Imports Habit model
+import 'package:habitica_habit_tracker/models/profile_update.dart'; // ProfileUpdate model & storage
 import 'package:image_picker/image_picker.dart'; // Package for picking images from gallery or camera
-
+import 'package:habitica_habit_tracker/services/storage_service.dart';
 // ============================================================================
 // 1. PROFILE SCREEN WIDGET (Stateful entry point)
 // ============================================================================
@@ -29,25 +30,20 @@ class ProfileScreen extends StatefulWidget {
 }
 
 // ============================================================================
-// 2. PROFILE SCREEN STATE (Data, controllers, edit/cancel logic, and UI)
+// 2. PROFILE SCREEN STATE (Persistence, draft editing, cancel logic, and UI)
 // ============================================================================
 class _ProfileScreenState extends State<ProfileScreen> {
   // ImagePicker instance used to select a photo from the device gallery
   final ImagePicker _picker = ImagePicker();
 
-  // --- Saved Profile State ---
-  String _nickname = 'User Nickname';
-  String _fullName = 'User Full Name';
-  String _bio = 'Wanna keep healthy and strong';
-  String _gender = 'Male';
-  String _heightCm = '180';
-  String _weightKg = '75';
-  String _age = '28';
+  // Persistence helper backed by SharedPreferencesAsync
+  final LocalStorage _storage = LocalStorage();
+
+  // --- Saved Profile State (hydrated from storage on startup/hot restart) ---
+  ProfileUpdate _profile = const ProfileUpdate();
 
   // --- Reminder Toggle State ---
   late bool _remindersEnabled;
-
-  Uint8List? _profileImageBytes; // Saved profile picture bytes
 
   // --- Temporary Draft State (held until Save is pressed; discarded on Cancel) ---
   late String _draftGender;
@@ -61,20 +57,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _weightCtrl = TextEditingController();
   final _ageCtrl = TextEditingController();
 
-  // Available options for the gender dropdown
-  final List<String> _genderOptions = [
-    'Female',
-    'Male',
-  ];
-
   // Tracks whether the profile info is currently in edit mode
   bool _editing = false;
+
+  // Tracks initial load from local storage
+  bool _isLoadingProfile = true;
 
   @override
   void initState() {
     super.initState();
     _remindersEnabled = widget.remindersEnabled ?? true;
     _syncControllers();
+   
+    _storage.loadProfile().then((items) {
+    if (!mounted) return;
+    setState(() {
+      _profile = items;
+      _isLoadingProfile = false;
+      _syncControllers();
+    });
+  });
+    //_dailyLogs = List.of(sampleLogs);
+    
   }
 
   @override
@@ -88,16 +92,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // Copies saved values into text controllers and draft variables
   void _syncControllers() {
-    _nicknameCtrl.text = _nickname;
-    _fullNameCtrl.text = _fullName;
-    _bioCtrl.text = _bio;
-    _heightCtrl.text = _heightCm;
-    _weightCtrl.text = _weightKg;
-    _ageCtrl.text = _age;
+    _nicknameCtrl.text = _profile.nickname;
+    _fullNameCtrl.text = _profile.fullName;
+    _bioCtrl.text = _profile.bio;
+    _heightCtrl.text = _profile.heightCm;
+    _weightCtrl.text = _profile.weightKg;
+    _ageCtrl.text = _profile.age;
 
-    _draftGender = _gender;
-    _draftProfileImageBytes = _profileImageBytes;
+    _draftGender = _profile.gender;
+    _draftProfileImageBytes = _profile.profileImageBytes;
   }
+
+  
 
   @override
   void dispose() {
@@ -136,28 +142,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // Enters edit mode or saves edited values back into permanent state
-  void _toggleEdit() {
-    setState(() {
-      if (_editing) {
-        final nextNickname = _nicknameCtrl.text.trim();
-        final nextFullName = _fullNameCtrl.text.trim();
-        final nextBio = _bioCtrl.text.trim();
+  // Enters edit mode or saves & persists edited values into permanent state
+  // Enters edit mode or saves & persists edited values into permanent state
+ // Enters edit mode or saves & persists edited values into LocalStorage
+  Future<void> _toggleEdit() async {
+    if (_editing) {
+      final nextNickname = _nicknameCtrl.text.trim();
+      final nextFullName = _fullNameCtrl.text.trim();
+      final nextBio = _bioCtrl.text.trim();
 
-        _nickname = nextNickname.isEmpty ? 'Guess User' : nextNickname;
-        _fullName = nextFullName;
-        _bio = nextBio.isEmpty ? 'Wanna keep healthy and strong' : nextBio;
-        _gender = _draftGender;
-        _profileImageBytes = _draftProfileImageBytes;
+      final updated = ProfileUpdate(
+        nickname: nextNickname.isEmpty ? 'Guest User' : nextNickname,
+        fullName: nextFullName,
+        bio: nextBio.isEmpty ? 'Wanna keep healthy and strong' : nextBio,
+        gender: _draftGender,
+        heightCm: _heightCtrl.text.trim(),
+        weightKg: _weightCtrl.text.trim(),
+        age: _ageCtrl.text.trim(),
+        profileImageBytes: _draftProfileImageBytes,
+      );
 
-        _heightCm = _heightCtrl.text.trim();
-        _weightKg = _weightCtrl.text.trim();
-        _age = _ageCtrl.text.trim();
-      } else {
-        _syncControllers();
+      try {
+        await _storage.saveProfile(updated);
+
+        if (!mounted) return;
+        setState(() {
+          _profile = updated;
+          _editing = false;
+        });
+      } catch (e) {
+        debugPrint('Failed to save profile: $e');
       }
-      _editing = !_editing;
-    });
+    } else {
+      setState(() {
+        _syncControllers();
+        _editing = true;
+      });
+    }
   }
 
   // Discards unsaved edits by restoring saved values and exiting edit mode
@@ -171,7 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // Returns draft image while editing, saved image in view mode, or fallback network avatar
   ImageProvider _avatarProvider() {
     final activeBytes =
-        _editing ? _draftProfileImageBytes : _profileImageBytes;
+        _editing ? _draftProfileImageBytes : _profile.profileImageBytes;
     if (activeBytes != null) {
       return MemoryImage(activeBytes);
     }
@@ -180,8 +201,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // Calculates Body Mass Index (BMI = weight in kg / height in meters squared)
   double? _calculateBmi() {
-    final heightVal = double.tryParse(_heightCm);
-    final weightVal = double.tryParse(_weightKg);
+    final heightVal = double.tryParse(_profile.heightCm);
+    final weightVal = double.tryParse(_profile.weightKg);
     if (heightVal == null ||
         weightVal == null ||
         heightVal <= 0 ||
@@ -202,7 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = theme.colorScheme;
     final bmi = _calculateBmi();
     final scheduledCount = _habitsWithRemindersCount();
     final totalCount = widget.habits.length;
@@ -232,340 +253,353 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
 
       // --- Scrollable Screen Body ---
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_editing) ...[
-              // ==============================================================
-              // EDIT MODE FORM (Profile Identity & Demographics)
-              // ==============================================================
-              Center(
-                child: Stack(
-                  children: [
-                    CircleAvatar(
-                      radius: 48,
-                      backgroundColor:
-                          colorScheme.primary.withValues(alpha: 0.15),
-                      backgroundImage: _avatarProvider(),
-                      onBackgroundImageError: (exception, stackTrace) {
-                        debugPrint('Avatar load error: $exception');
+      body: _isLoadingProfile
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_editing) ...[
+                    // ==============================================================
+                    // EDIT MODE FORM (Profile Identity & Demographics)
+                    // ==============================================================
+                    Center(
+                      child: Stack(
+                        children: [
+                          CircleAvatar(
+                            radius: 48,
+                            backgroundColor:
+                                colorScheme.primary.withValues(alpha: 0.15),
+                            backgroundImage: _avatarProvider(),
+                            onBackgroundImageError: (exception, stackTrace) {
+                              debugPrint('Avatar load error: $exception');
+                            },
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: InkWell(
+                              onTap: _pickImage,
+                              borderRadius: BorderRadius.circular(20),
+                              child: CircleAvatar(
+                                radius: 17,
+                                backgroundColor: colorScheme.primary,
+                                child: const Icon(
+                                  Icons.camera_alt,
+                                  size: 17,
+                                  color: Color.fromARGB(255, 0, 0, 0),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    TextField(
+                      controller: _nicknameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Nickname',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.badge_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _fullNameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Full Name',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _bioCtrl,
+                      maxLines: 3,
+                      keyboardType: TextInputType.multiline,
+                      decoration: const InputDecoration(
+                        labelText: 'Bio',
+                        alignLabelWithHint: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Demographics edit inputs
+                    Text('Demographics', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: _draftGender,
+                      decoration: const InputDecoration(
+                        labelText: 'Gender',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.wc),
+                      ),
+                      items: ProfileUpdate.genderOptions
+                          .map(
+                            (g) => DropdownMenuItem(
+                              value: g,
+                              child: Text(g),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _draftGender = value);
+                        }
                       },
                     ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: InkWell(
-                        onTap: _pickImage,
-                        borderRadius: BorderRadius.circular(20),
-                        child: CircleAvatar(
-                          radius: 17,
-                          backgroundColor: colorScheme.primary,
-                          child: const Icon(
-                            Icons.camera_alt,
-                            size: 17,
-                            color: Color.fromARGB(255, 0, 0, 0),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _heightCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: const InputDecoration(
+                              labelText: 'Height (cm)',
+                              border: OutlineInputBorder(),
+                            ),
                           ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: _weightCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: const InputDecoration(
+                              labelText: 'Weight (kg)',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _ageCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Age',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.cake_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Action buttons at bottom of edit form: Cancel & Save
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _cancelEdit,
+                            icon: const Icon(Icons.close),
+                            label: const Text('Cancel'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: colorScheme.primary,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: _toggleEdit,
+                            icon: const Icon(
+                              Icons.save,
+                              color: Color.fromARGB(255, 0, 0, 0),
+                            ),
+                            label: const Text('Save'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    // ==============================================================
+                    // 1. UNIFIED PROFILE BOX (Avatar + Nickname + Full Name + Bio)
+                    // ==============================================================
+                    Card(
+                      elevation: 0,
+                      color: colorScheme.primary,
+                      shape: cardShape,
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          children: [
+                            CircleAvatar(
+                              radius: 44,
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.2),
+                              backgroundImage: _avatarProvider(),
+                              onBackgroundImageError: (exception, stackTrace) {
+                                debugPrint('Avatar load error: $exception');
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _profile.nickname,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: const Color.fromARGB(255, 0, 0, 0),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            if (_profile.fullName.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                _profile.fullName,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: const Color.fromARGB(255, 0, 0, 0)
+                                      .withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                            Divider(
+                              height: 24,
+                              color: Colors.white.withValues(alpha: 0.25),
+                            ),
+                            Text(
+                              _profile.bio,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontStyle: FontStyle.italic,
+                                color: const Color.fromARGB(255, 0, 0, 0),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ==============================================================
+                    // 2. DEMOGRAPHICS & HEALTH METRICS (First section below profile)
+                    // ==============================================================
+                    Card(
+                      elevation: 0,
+                      color: colorScheme.primary,
+                      shape: cardShape,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Personal Info',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: const Color.fromARGB(255, 0, 0, 0),
+                              ),
+                            ),
+                            Divider(
+                              height: 20,
+                              color: Colors.white.withValues(alpha: 0.25),
+                            ),
+                            _DemoRow(label: 'Gender', value: _profile.gender),
+                            _DemoRow(
+                              label: 'Height',
+                              value: _profile.heightCm.isEmpty
+                                  ? '-'
+                                  : '${_profile.heightCm} cm',
+                            ),
+                            _DemoRow(
+                              label: 'Weight',
+                              value: _profile.weightKg.isEmpty
+                                  ? '-'
+                                  : '${_profile.weightKg} kg',
+                            ),
+                            _DemoRow(
+                              label: 'Age',
+                              value: _profile.age.isEmpty
+                                  ? '-'
+                                  : '${_profile.age} yrs',
+                            ),
+                            _DemoRow(
+                              label: 'BMI',
+                              value: bmi == null
+                                  ? '-'
+                                  : '${bmi.toStringAsFixed(1)} (${_bmiCategory(bmi)})',
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Note: BMI is a basic estimate based on height and weight and does not account for body composition or muscle mass.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: const Color.fromARGB(255, 0, 0, 0)
+                                    .withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ==============================================================
+                    // 3. DEVICE PERMISSIONS (Dark Mode & Reminders On/Off)
+                    // ==============================================================
+                    Text(
+                      'Device Permissions',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Card(
+                      elevation: 0,
+                      color: colorScheme.primary,
+                      shape: cardShape,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          children: [
+                            // 1. Dark Mode
+                            _PermissionRow(
+                              icon: widget.isDarkMode
+                                  ? Icons.dark_mode_outlined
+                                  : Icons.light_mode_outlined,
+                              title: 'Dark Mode',
+                              subtitle: widget.isDarkMode
+                                  ? 'Dark theme active'
+                                  : 'Light theme active',
+                              value: widget.isDarkMode,
+                              onChanged: widget.onThemeChanged,
+                            ),
+                            Divider(
+                              height: 1,
+                              indent: 68,
+                              endIndent: 16,
+                              color: Colors.white.withValues(alpha: 0.2),
+                            ),
+
+                            // 2. Reminders (simple on/off linked to habits)
+                            _PermissionRow(
+                              icon: Icons.notifications_none_outlined,
+                              title: 'Reminders',
+                              subtitle: _remindersEnabled
+                                  ? 'Reminder On ($scheduledCount/$totalCount habits)'
+                                  : 'Reminder Off',
+                              value: _remindersEnabled,
+                              onChanged: (val) {
+                                setState(() => _remindersEnabled = val);
+                                widget.onRemindersChanged?.call(val);
+                              },
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              TextField(
-                controller: _nicknameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Nickname',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.badge_outlined),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _fullNameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Full Name',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _bioCtrl,
-                maxLines: 3,
-                keyboardType: TextInputType.multiline,
-                decoration: const InputDecoration(
-                  labelText: 'Bio',
-                  alignLabelWithHint: true,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Demographics edit inputs
-              Text('Demographics', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: _draftGender,
-                decoration: const InputDecoration(
-                  labelText: 'Gender',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.wc),
-                ),
-                items: _genderOptions
-                    .map(
-                      (g) => DropdownMenuItem(
-                        value: g,
-                        child: Text(g),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _draftGender = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _heightCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Height (cm)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _weightCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Weight (kg)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _ageCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Age',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.cake_outlined),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Action buttons at bottom of edit form: Cancel & Save
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _cancelEdit,
-                      icon: const Icon(Icons.close),
-                      label: const Text('Cancel'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colorScheme.primary,
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: _toggleEdit,
-                      icon: const Icon(Icons.save, color: Color.fromARGB(255, 0, 0, 0)),
-                      label: const Text('Save'),
-
-                    ),
-                  ),
-                ],
-              ),
-            ] else ...[
-              // ==============================================================
-              // 1. UNIFIED PROFILE BOX (Avatar + Nickname + Full Name + Bio)
-              // ==============================================================
-              Card(
-                elevation: 0,
-                color: colorScheme.primary,
-                shape: cardShape,
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    children: [
-                      CircleAvatar(
-                        radius: 44,
-                        backgroundColor: Colors.white.withValues(alpha: 0.2),
-                        backgroundImage: _avatarProvider(),
-                        onBackgroundImageError: (exception, stackTrace) {
-                          debugPrint('Avatar load error: $exception');
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        _nickname,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color.fromARGB(255, 0, 0, 0),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      if (_fullName.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          _fullName,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ],
-                      Divider(
-                        height: 24,
-                        color: Colors.white.withValues(alpha: 0.25),
-                      ),
-                      Text(
-                        _bio,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontStyle: FontStyle.italic,
-                          color: const Color.fromARGB(255, 0, 0, 0),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // ==============================================================
-              // 2. DEMOGRAPHICS & HEALTH METRICS (First section below profile)
-              // ==============================================================
-              Card(
-                elevation: 0,
-                color: colorScheme.primary,
-                shape: cardShape,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Personal Info',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color.fromARGB(255, 0, 0, 0),
-                        ),
-                      ),
-                      Divider(
-                        height: 20,
-                        color: Colors.white.withValues(alpha: 0.25),
-                      ),
-                      _DemoRow(label: 'Gender', value: _gender),
-                      _DemoRow(
-                        label: 'Height',
-                        value: _heightCm.isEmpty ? '-' : '$_heightCm cm',
-                      ),
-                      _DemoRow(
-                        label: 'Weight',
-                        value: _weightKg.isEmpty ? '-' : '$_weightKg kg',
-                      ),
-                      _DemoRow(
-                        label: 'Age',
-                        value: _age.isEmpty ? '-' : '$_age yrs',
-                      ),
-                      _DemoRow(
-                        label: 'BMI',
-                        value: bmi == null
-                            ? '-'
-                            : '${bmi.toStringAsFixed(1)} (${_bmiCategory(bmi)})',
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Note: BMI is a basic estimate based on height and weight and does not account for body composition or muscle mass.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // ==============================================================
-              // 3. DEVICE PERMISSIONS (Dark Mode & Reminders On/Off)
-              // ==============================================================
-              Text(
-                'Device Permissions',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Card(
-                elevation: 0,
-                color: colorScheme.primary,
-                shape: cardShape,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    children: [
-                      // 1. Dark Mode
-                      _PermissionRow(
-                        icon: widget.isDarkMode
-                            ? Icons.dark_mode_outlined
-                            : Icons.light_mode_outlined,
-                        title: 'Dark Mode',
-                        subtitle: widget.isDarkMode
-                            ? 'Dark theme active'
-                            : 'Light theme active',
-                        value: widget.isDarkMode,
-                        onChanged: widget.onThemeChanged,
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 68,
-                        endIndent: 16,
-                        color: Colors.white.withValues(alpha: 0.2),
-                      ),
-
-                      // 2. Reminders (simple on/off linked to habits)
-                      _PermissionRow(
-                        icon: Icons.notifications_none_outlined,
-                        title: 'Reminders',
-                        subtitle: _remindersEnabled
-                            ? 'Reminder On'
-                            : 'Reminder Off',
-                        value: _remindersEnabled,
-                        onChanged: (val) {
-                          setState(() => _remindersEnabled = val);
-                          widget.onRemindersChanged?.call(val);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+            ),
     );
   }
 }
@@ -590,7 +624,9 @@ class _DemoRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.85)),
+            style: TextStyle(
+              color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.85),
+            ),
           ),
           Text(
             value,
@@ -638,7 +674,11 @@ class _PermissionRow extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, size: 20, color: const Color.fromARGB(255, 0, 0, 0)),
+            child: Icon(
+              icon,
+              size: 20,
+              color: const Color.fromARGB(255, 0, 0, 0),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -656,7 +696,8 @@ class _PermissionRow extends StatelessWidget {
                 Text(
                   subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.8),
+                    color:
+                        const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.8),
                   ),
                 ),
               ],

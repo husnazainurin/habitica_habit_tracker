@@ -4,10 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/habit.dart';
 import '../models/daily_log.dart';
+import '../models/profile_update.dart';
 
 class LocalStorage {
   static const _keyHabit = 'habits';
   static const _keyLog = 'logs';
+  static const _keyProfile = 'profile';
 
   // Habits
   Future<List<Habit>> loadHabit() async {
@@ -56,4 +58,23 @@ class LocalStorage {
       jsonEncode(items.map((i) => i.toJson()).toList()),
     );
   }
+
+  Future<ProfileUpdate> loadProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyProfile);
+    if (raw == null || raw.isEmpty) return const ProfileUpdate();
+
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return ProfileUpdate.fromJson(decoded);
+    } catch (_) {
+      return const ProfileUpdate();
+    }
+  }
+
+  Future<void> saveProfile(ProfileUpdate items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyProfile, jsonEncode(items.toJson()));
+  }
 }
+
