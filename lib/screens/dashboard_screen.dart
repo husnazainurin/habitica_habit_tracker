@@ -1,6 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:habitica_habit_tracker/data/daily_logs.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
 import 'package:habitica_habit_tracker/models/habit.dart';
 
@@ -21,20 +20,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<Habit> _habits = [];
   TimeRange _selectedRange = TimeRange.week;
   late DateTime _selectedMonth;
-  
+
 
   @override
   void initState() {
     super.initState();
     _storage.loadHabit().then((items) => setState(() => _habits = items));
-    _sortedLogs = List<DailyLog>.from(sampleLogs)
-      ..sort((a, b) => a.date.compareTo(b.date));
+    _storage.loadLog().then((items) {
+      if (!mounted) return;
+      items.sort((a, b) => a.date.compareTo(b.date));
+      setState(() =>
+        _sortedLogs = items);
+      
+    });
+    
 
     final latest = _sortedLogs.isNotEmpty
         ? _sortedLogs.last.date
         : DateTime.now();
     _selectedMonth = DateTime(latest.year, latest.month);
   }
+
+
 
   void _changeMonth(int delta) {
     setState(() {
@@ -338,7 +345,7 @@ class _OverviewLineChartCard extends StatelessWidget {
                             ? labels[idx]
                             : '';
                         return LineTooltipItem(
-                          '$label: ${s.y.toInt()}/${maxY.toInt()} habits',
+                          '$label: ${s.y.toInt()}/${effectiveMaxY.toInt()} habits',
                           const TextStyle(color: Colors.white),
                         );
                       }).toList(),
