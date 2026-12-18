@@ -6,6 +6,8 @@ import 'package:habitica_habit_tracker/models/habit.dart'; // Imports Habit mode
 import 'package:habitica_habit_tracker/models/profile_update.dart'; // ProfileUpdate model & storage
 import 'package:image_picker/image_picker.dart'; // Package for picking images from gallery or camera
 import 'package:habitica_habit_tracker/services/storage_service.dart';
+
+
 // ============================================================================
 // 1. PROFILE SCREEN WIDGET (Stateful entry point)
 // ============================================================================

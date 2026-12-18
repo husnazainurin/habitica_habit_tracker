@@ -3,6 +3,9 @@ import 'package:habitica_habit_tracker/models/habit.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
 import 'package:intl/intl.dart';
 
+import 'dart:typed_data';
+
+
 import '../services/storage_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -101,11 +104,25 @@ class HomeScreenState extends State<HomeScreen> {
   final _storage = LocalStorage();
   List<Habit> _habits = [];
   late List<DailyLog> _dailyLogs = [];
+  Uint8List? _avatarBytes;
 
   @override
   void initState() {
     super.initState();
     refresh();
+    _loadAvatarBytes();
+  }
+
+  Future<void> _loadAvatarBytes() async {
+    try {
+      final profile = await _storage.loadProfile();
+      if (!mounted) return;
+      setState(() {
+        _avatarBytes = profile.profileImageBytes;
+      });
+    } catch (e) {
+      debugPrint('Failed to load avatar in home: $e');
+    }
   }
 
   Future<void> refresh() async {
@@ -153,6 +170,7 @@ class HomeScreenState extends State<HomeScreen> {
     }
 
     final shown = _dailyLogs.take(7).toList();
+    
 
     return Scaffold(
       appBar: PreferredSize(
@@ -169,20 +187,28 @@ class HomeScreenState extends State<HomeScreen> {
                   ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
             ),
             actions: [
-              GestureDetector(
-                onTap: () => Navigator.pushNamed(context, '/profile'),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: CircleAvatar(
-                    radius: 24,
-                    child: Icon(
-                      Icons.person,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+  GestureDetector(
+    onTap: () async {
+      await Navigator.pushNamed(context, '/profile');
+      if (!mounted) return;
+      await _loadAvatarBytes(); // Re-reads saved profileImageBytes from LocalStorage
+    },
+    child: Padding(
+      padding: const EdgeInsets.all(10),
+      child: CircleAvatar(
+        radius: 24,
+        backgroundImage:
+            _avatarBytes != null ? MemoryImage(_avatarBytes!) : null,
+        child: _avatarBytes == null
+            ? Icon(
+                Icons.person,
+                color: Theme.of(context).colorScheme.onPrimary,
+              )
+            : null,
+      ),
+    ),
+  ),
+],
           ),
         ),
       ),
