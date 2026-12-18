@@ -24,7 +24,7 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
 
   // Loads saved habits from local storage
   Future<void> _loadHabits() async {
-    final items = await _storage.load();
+    final items = await _storage.loadHabit();
     if (!mounted) return;
     setState(() => _habits = List<Habit>.from(items));
   }
@@ -76,7 +76,7 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
       }
     });
 
-    await _storage.save(_habits);
+    await _storage.saveHabit(_habits);
     _showMessage('"${result.name}" ${isEditing ? 'updated' : 'added'}');
   }
 
@@ -86,7 +86,7 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
     setState(() {
       _habits.removeAt(index);
     });
-    await _storage.save(_habits);
+    await _storage.saveHabit(_habits);
     _showMessage('"$removedName" deleted');
   }
 
@@ -94,13 +94,13 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F5F0),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF6F5F0),
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Manage Your Habits',
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(letterSpacing: -0.3),
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -118,10 +118,13 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
         child: _habits.isEmpty
-            ? const Center(
+            ? Center(
                 child: Text(
                   'No habits yet. Tap "Add Habit" below to create one.',
-                  style: TextStyle(fontSize: 14, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
               )
             : ListView.builder(
@@ -145,18 +148,18 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
                       child: Icon(Icons.delete, color: colors.onError),
                     ),
                     child: Card(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.primary,
                       margin: const EdgeInsets.only(bottom: 14),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: habit.color.withValues(alpha: 0.16),
+                          backgroundColor: habit.color.withValues(alpha: 0.5),
                           child: Icon(habit.icon, color: habit.color),
                         ),
                         title: Text(
                           habit.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: Colors.black87,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         ),
                         subtitle: Text(
@@ -165,15 +168,15 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
                                     .map((t) => t.format(context))
                                     .join(', ')
                               : 'No reminder',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: Colors.black54,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         ),
                         trailing: IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.edit_outlined,
-                            color: Colors.black87,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                           onPressed: () => _openHabitEditor(index),
                           tooltip: 'Edit ${habit.name}',

@@ -13,6 +13,7 @@ class AddHabitScreen extends StatefulWidget {
 class _AddHabitScreenState extends State<AddHabitScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
+  late final TextEditingController _qtyCtrl;
 
   // Preset icons for quick selection
   final List<IconData> _icons = const [
@@ -30,16 +31,16 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
   // Preset colors matching your theme
   final Map<String, Color> _colorOptions = const {
-    'MAROON': Color(0xFF561C24),
-    'BLUE': Colors.blue,
-    'PURPLE': Colors.deepPurple,
-    'ORANGE': Colors.orange,
-    'GREEN': Colors.green,
-    'TEAL': Colors.teal,
-    'INDIGO': Colors.indigo,
-    'PINK': Colors.pink,
-    'AMBER': Colors.amber,
-    'SLATE': Colors.blueGrey,
+    'AZURE': Color(0xFF3F7BFF),
+    'BLUE': Color(0xFF2196F3),
+    'PURPLE': Color(0xFFAB47BC),
+    'ORANGE': Color(0xFFFF7043),
+    'GREEN': Color(0xFF43A047),
+    'TEAL': Color(0xFF00A896),
+    'INDIGO': Color(0xFF5C6BC0),
+    'PINK': Color(0xFFEC407A),
+    'AMBER': Color(0xFFFFA000),
+    'SLATE': Color(0xFF607D8B),
   };
 
   late int _selectedIconIndex;
@@ -53,13 +54,14 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     super.initState();
     final initial = widget.initialHabit;
     _nameCtrl = TextEditingController(text: initial?.name ?? '');
+    _qtyCtrl = TextEditingController(text: initial?.quantity.toString() ?? '');
 
     final iconIdx = initial != null ? _icons.indexOf(initial.icon) : 0;
     _selectedIconIndex = iconIdx >= 0 ? iconIdx : 0;
 
     _selectedColor = _colorOptions.values.firstWhere(
       (c) => c.toARGB32() == initial?.color.toARGB32(),
-      orElse: () => const Color(0xFF561C24),
+      orElse: () => const Color(0xFF3F7BFF),
     );
 
     _reminder = initial?.reminder?.firstOrNull;
@@ -68,6 +70,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _qtyCtrl.dispose();
     super.dispose();
   }
 
@@ -86,12 +89,17 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
   void _saveHabit() {
     if (!_formKey.currentState!.validate()) return;
 
+    final int qty = int.tryParse(_qtyCtrl.text.trim()) ?? 1;
+    final int existingCount = widget.initialHabit?.count ?? 0;
+
     final habit = Habit(
       name: _nameCtrl.text.trim(),
       icon: _icons[_selectedIconIndex],
       color: _selectedColor,
+      quantity: qty,
+      count: existingCount,
       reminder: _reminder != null ? [_reminder!] : null,
-      completed: widget.initialHabit?.completed ?? false,
+      completed: existingCount >= qty,
     );
 
     Navigator.pop(context, habit);
@@ -104,20 +112,21 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         : 'None';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F5F0),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF6F5F0),
-        elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.black87),
+          icon: Icon(
+            Icons.close,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         centerTitle: true,
         title: Text(
           _isEditing ? 'Edit Habit' : 'New Habit',
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         actions: [
@@ -140,13 +149,18 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
               title: 'HABIT NAME',
               child: TextFormField(
                 controller: _nameCtrl,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'e.g. Drink Water',
+                  hintStyle: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Colors.grey),
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
                 ),
-                style: const TextStyle(fontSize: 18, color: Colors.black87),
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Theme.of(context).colorScheme.surface,
+                ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Please enter a habit name';
@@ -178,15 +192,20 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                       decoration: BoxDecoration(
                         color: selected
                             ? _selectedColor.withValues(alpha: 0.2)
-                            : const Color(0xFFF6F5F0),
+                            : Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(10),
                         border: selected
-                            ? Border.all(color: Colors.black87, width: 2)
+                            ? Border.all(
+                                color: Theme.of(context).colorScheme.surface,
+                                width: 2,
+                              )
                             : null,
                       ),
                       child: Icon(
                         _icons[index],
-                        color: selected ? _selectedColor : Colors.black54,
+                        color: selected
+                            ? _selectedColor
+                            : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   );
@@ -226,7 +245,12 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                             color: entry.value,
                             borderRadius: BorderRadius.circular(10),
                             border: selected
-                                ? Border.all(color: Colors.black87, width: 2.5)
+                                ? Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                    width: 2.5,
+                                  )
                                 : null,
                           ),
                           child: selected
@@ -247,7 +271,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                             fontWeight: selected
                                 ? FontWeight.w800
                                 : FontWeight.w600,
-                            color: Colors.black87,
+                            color: Theme.of(context).colorScheme.surface,
                           ),
                         ),
                       ],
@@ -258,7 +282,38 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             ),
             const SizedBox(height: 16),
 
-            // 4. Reminder Time
+            // 4. Target Quantity
+            _SectionCard(
+              title: 'QUANTITY',
+              child: TextFormField(
+                controller: _qtyCtrl,
+                decoration: InputDecoration(
+                  hintText: 'e.g. 5. Leaving this blank will default to 1',
+                  hintStyle: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Colors.grey),
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Theme.of(context).colorScheme.surface,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return null;
+                  }
+                  final parsed = int.tryParse(value.trim());
+                  if (parsed == null || parsed < 0) {
+                    return 'Please enter a valid whole positive number';
+                  }
+                  return null;
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 5. Reminder Time
             _SectionCard(
               title: 'REMINDER',
               onTap: _pickReminderTime,
@@ -267,10 +322,10 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                   Expanded(
                     child: Text(
                       reminderText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.surface,
                       ),
                     ),
                   ),
@@ -307,7 +362,7 @@ class _SectionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.onSurface,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -315,11 +370,11 @@ class _SectionCard extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
-                color: Colors.black54,
+                color: Theme.of(context).colorScheme.surface,
               ),
             ),
             const SizedBox(height: 10),
