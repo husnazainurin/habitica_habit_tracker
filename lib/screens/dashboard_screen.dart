@@ -21,27 +21,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
   TimeRange _selectedRange = TimeRange.week;
   late DateTime _selectedMonth;
 
-
   @override
   void initState() {
     super.initState();
+    refresh();
+  }
+
+  Future<void> refresh() async {
     _storage.loadHabit().then((items) => setState(() => _habits = items));
     _storage.loadLog().then((items) {
       if (!mounted) return;
       items.sort((a, b) => a.date.compareTo(b.date));
-      setState(() =>
-        _sortedLogs = items);
-      
+      setState(() => _sortedLogs = items);
     });
-    
 
     final latest = _sortedLogs.isNotEmpty
         ? _sortedLogs.last.date
         : DateTime.now();
     _selectedMonth = DateTime(latest.year, latest.month);
   }
-
-
 
   void _changeMonth(int delta) {
     setState(() {
