@@ -163,17 +163,6 @@ class GoalAddEditScreenState extends State<GoalAddEditScreen> {
                             color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         ),
-                        subtitle: Text(
-                          habit.reminder?.isNotEmpty == true
-                              ? habit.reminder!
-                                    .map((t) => t.format(context))
-                                    .join(', ')
-                              : 'No reminder',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Theme.of(context).colorScheme.onPrimary,
-                          ),
-                        ),
                         trailing: IconButton(
                           icon: Icon(
                             Icons.edit_outlined,

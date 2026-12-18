@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 
 import 'dart:typed_data';
 
-
 import '../services/storage_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -145,7 +144,6 @@ class HomeScreenState extends State<HomeScreen> {
       color: habit.color,
       quantity: habit.quantity,
       count: newCount,
-      reminder: habit.reminder,
       completed: newCount >= habit.quantity,
     );
 
@@ -212,7 +210,6 @@ class HomeScreenState extends State<HomeScreen> {
 
     final int completedCounter = _habits.where((h) => h.completed).length;
     final shown = _dailyLogs.take(7).toList();
-    
 
     return Scaffold(
       appBar: PreferredSize(
@@ -229,28 +226,29 @@ class HomeScreenState extends State<HomeScreen> {
                   ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
             ),
             actions: [
-  GestureDetector(
-    onTap: () async {
-      await Navigator.pushNamed(context, '/profile');
-      if (!mounted) return;
-      await _loadAvatarBytes(); // Re-reads saved profileImageBytes from LocalStorage
-    },
-    child: Padding(
-      padding: const EdgeInsets.all(10),
-      child: CircleAvatar(
-        radius: 24,
-        backgroundImage:
-            _avatarBytes != null ? MemoryImage(_avatarBytes!) : null,
-        child: _avatarBytes == null
-            ? Icon(
-                Icons.person,
-                color: Theme.of(context).colorScheme.onPrimary,
-              )
-            : null,
-      ),
-    ),
-  ),
-],
+              GestureDetector(
+                onTap: () async {
+                  await Navigator.pushNamed(context, '/profile');
+                  if (!mounted) return;
+                  await _loadAvatarBytes(); // Re-reads saved profileImageBytes from LocalStorage
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: CircleAvatar(
+                    radius: 24,
+                    backgroundImage: _avatarBytes != null
+                        ? MemoryImage(_avatarBytes!)
+                        : null,
+                    child: _avatarBytes == null
+                        ? Icon(
+                            Icons.person,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

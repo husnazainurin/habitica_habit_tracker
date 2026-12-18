@@ -7,7 +7,6 @@ class Habit {
   final Color color;
   int quantity;
   int count;
-  final List<TimeOfDay>? reminder;
   bool completed;
 
   Habit({
@@ -17,7 +16,6 @@ class Habit {
     required this.color,
     this.quantity = 1,
     this.count = 0,
-    this.reminder,
     this.completed = false,
   }): id = id ?? DateTime.now().microsecondsSinceEpoch.toString();
 
@@ -51,9 +49,6 @@ class Habit {
       'color': color.toARGB32(),
       'quantity': quantity,
       'count': count,
-      'reminder': reminder
-          ?.map((time) => {'hour': time.hour, 'minute': time.minute})
-          .toList(),
       'completed': completed,
     };
   }
@@ -67,11 +62,6 @@ class Habit {
       color: Color(json['color']),
       quantity: json['quantity'] as int? ?? 1,
       count: json['count'] as int? ?? 0,
-      reminder: json['reminder'] == null
-          ? null
-          : (json['reminder'] as List).map((time) {
-              return TimeOfDay(hour: time['hour'], minute: time['minute']);
-            }).toList(),
       completed: json['completed'],
     );
   }

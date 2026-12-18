@@ -8,24 +8,17 @@ import 'package:image_picker/image_picker.dart'; // Package for picking images f
 import 'package:habitica_habit_tracker/services/storage_service.dart';
 
 
-// ============================================================================
-// 1. PROFILE SCREEN WIDGET (Stateful entry point)
-// ============================================================================
 class ProfileScreen extends StatefulWidget {
   ProfileScreen({
     super.key,
-    required this.isDarkMode, // Current dark/light theme state passed from parent
-    required this.onThemeChanged, // Callback to toggle app theme mode
-    List<Habit>? habits, // Optional live habits list; defaults to sampleHabits
-    this.remindersEnabled, // Optional external reminder state
-    this.onRemindersChanged, // Optional callback when reminders switch changes
+    required this.isDarkMode,
+    required this.onThemeChanged, 
+    List<Habit>? habits, 
   }) : habits = habits ?? sampleHabits;
 
   final bool isDarkMode;
   final ValueChanged<bool> onThemeChanged;
   final List<Habit> habits;
-  final bool? remindersEnabled;
-  final ValueChanged<bool>? onRemindersChanged;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -44,8 +37,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // --- Saved Profile State (hydrated from storage on startup/hot restart) ---
   ProfileUpdate _profile = const ProfileUpdate();
 
-  // --- Reminder Toggle State ---
-  late bool _remindersEnabled;
 
   // --- Temporary Draft State (held until Save is pressed; discarded on Cancel) ---
   late String _draftGender;
@@ -68,7 +59,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _remindersEnabled = widget.remindersEnabled ?? true;
     _syncControllers();
    
     _storage.loadProfile().then((items) {
@@ -83,14 +73,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     
   }
 
-  @override
-  void didUpdateWidget(covariant ProfileScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.remindersEnabled != null &&
-        widget.remindersEnabled != oldWidget.remindersEnabled) {
-      _remindersEnabled = widget.remindersEnabled!;
-    }
-  }
 
   // Copies saved values into text controllers and draft variables
   void _syncControllers() {
@@ -118,12 +100,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
-  // Counts how many habits have at least one reminder time scheduled
-  int _habitsWithRemindersCount() {
-    return widget.habits
-        .where((habit) => habit.reminder != null && habit.reminder!.isNotEmpty)
-        .length;
-  }
 
   // Opens gallery, reads selected image as bytes, and stores in draft image state
   Future<void> _pickImage() async {
@@ -227,8 +203,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final bmi = _calculateBmi();
-    final scheduledCount = _habitsWithRemindersCount();
-    final totalCount = widget.habits.length;
 
     final cardShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
@@ -547,12 +521,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     // ==============================================================
                     // 3. DEVICE PERMISSIONS (Dark Mode & Reminders On/Off)
                     // ==============================================================
-                    Text(
-                      'Device Permissions',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
                     const SizedBox(height: 10),
                     Card(
                       elevation: 0,
@@ -574,26 +542,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               value: widget.isDarkMode,
                               onChanged: widget.onThemeChanged,
                             ),
-                            Divider(
-                              height: 1,
-                              indent: 68,
-                              endIndent: 16,
-                              color: Colors.white.withValues(alpha: 0.2),
-                            ),
 
-                            // 2. Reminders (simple on/off linked to habits)
-                            _PermissionRow(
-                              icon: Icons.notifications_none_outlined,
-                              title: 'Reminders',
-                              subtitle: _remindersEnabled
-                                  ? 'Reminder On ($scheduledCount/$totalCount habits)'
-                                  : 'Reminder Off',
-                              value: _remindersEnabled,
-                              onChanged: (val) {
-                                setState(() => _remindersEnabled = val);
-                                widget.onRemindersChanged?.call(val);
-                              },
-                            ),
                           ],
                         ),
                       ),
@@ -651,7 +600,6 @@ class _PermissionRow extends StatelessWidget {
     required this.subtitle,
     required this.value,
     required this.onChanged,
-    this.trailingExtra,
   });
 
   final IconData icon;
@@ -659,7 +607,6 @@ class _PermissionRow extends StatelessWidget {
   final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
-  final Widget? trailingExtra;
 
   @override
   Widget build(BuildContext context) {
@@ -705,10 +652,6 @@ class _PermissionRow extends StatelessWidget {
               ],
             ),
           ),
-          if (trailingExtra != null) ...[
-            const SizedBox(width: 8),
-            trailingExtra!,
-          ],
           const SizedBox(width: 4),
           Switch(
             value: value,
