@@ -196,39 +196,57 @@ class _HomeScreen extends State<HomeScreen> {
                               ),
                           itemCount: _habits.length,
                           itemBuilder: (context, index) {
+                            final habit = _habits[index];
                             return Container(
-                              height: 30,
-                              width: 50,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.secondary,
+                                color: Theme.of(context).colorScheme.surface,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(_habits[index].icon, size: 32),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _habits[index].name,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    Text(
-                                      'Target: ${_habits[index].quantity}',
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    Text(
-                                      'Count: ${_habits[index].count}',
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor: habit.color.withValues(
+                                          alpha: 0.16,
+                                        ),
+                                        child: Icon(
+                                          habit.icon,
+                                          color: habit.color,
+                                          size: 18,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          habit.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${habit.count} / ${habit.quantity}',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displaySmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ),
                             );
                           },
@@ -284,14 +302,15 @@ class _HomeScreen extends State<HomeScreen> {
                       backgroundColor: Theme.of(context).colorScheme.secondary,
                       child: Text(DateFormat('E').format(shown[index].date)),
                     ),
-                    tileColor: const Color.fromARGB(255, 255, 255, 255),
+                    tileColor: Theme.of(context).colorScheme.onSurface,
                     title: Text(
                       DateFormat('EEEE, dd MMM').format(shown[index].date),
-                      style: TextStyle(
-                      color: Colors.black,), // Built-in color
+                      style: TextStyle(color: Colors.black), // Built-in color
                     ),
-                    subtitle: const Text('Daily progress',style: TextStyle(
-                      color: Colors.black), ),
+                    subtitle: const Text(
+                      'Daily progress',
+                      style: TextStyle(color: Colors.black),
+                    ),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   );
                 },

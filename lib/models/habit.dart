@@ -4,8 +4,8 @@ class Habit {
   final String name;
   final IconData icon;
   final Color color;
-  int ?quantity;
-  int ?count;
+  int? quantity;
+  int? count;
   final List<TimeOfDay>? reminder;
   bool completed;
 
@@ -21,10 +21,16 @@ class Habit {
 
   // Map icon names to Flutter's built-in icons
   static const Map<String, IconData> _iconMap = {
-    'water_drop': Icons.water_drop,
-    'bedtime': Icons.bedtime,
-    'fitness_center': Icons.fitness_center,
-    'no_food': Icons.no_food,
+    'water_drop': Icons.water_drop_rounded,
+    'bedtime': Icons.bed_rounded,
+    'fitness_center': Icons.fitness_center_rounded,
+    'no_food': Icons.no_food_rounded,
+    'eco': Icons.eco_rounded,
+    'local_cafe': Icons.local_cafe_rounded,
+    'nightlight': Icons.nightlight_round,
+    'menu_book': Icons.menu_book_rounded,
+    'star': Icons.star_rounded,
+    'directions_run': Icons.directions_run_rounded,
   };
 
   // Convert Habit object into JSON Map
@@ -40,7 +46,7 @@ class Habit {
       'name': name,
       'icon': matchedEntry?.key ?? 'water_drop',
       'color': color.toARGB32(),
-      'quantity' : quantity,
+      'quantity': quantity,
       'reminder': reminder
           ?.map((time) => {'hour': time.hour, 'minute': time.minute})
           .toList(),
