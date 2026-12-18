@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:habitica_habit_tracker/data/daily_logs.dart';
 import 'package:habitica_habit_tracker/models/habit.dart';
 import 'package:habitica_habit_tracker/models/daily_log.dart';
 import 'package:intl/intl.dart';
@@ -10,7 +9,7 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreen();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
 class _StreakHero extends StatelessWidget {
@@ -98,7 +97,7 @@ class DetailPopup extends StatelessWidget {
   }
 }
 
-class _HomeScreen extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
   final _storage = LocalStorage();
   List<Habit> _habits = [];
   late List<DailyLog> _dailyLogs = [];
@@ -106,9 +105,40 @@ class _HomeScreen extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    refresh();
+  }
 
-    _storage.loadHabit().then((items) => setState(() => _habits = items));
-    _dailyLogs = List.of(sampleLogs);
+  Future<void> refresh() async {
+    final habits = await _storage.loadHabit();
+    final logs = await _storage.loadLog();
+    if (!mounted) return;
+    setState(() {
+      _habits = habits;
+      _dailyLogs = logs;
+    });
+  }
+
+  Future<void> _updateHabitCount(int index, int delta) async {
+    final habit = _habits[index];
+    final newCount = (habit.count + delta).clamp(0, habit.quantity);
+    // If you want users to be able to go above habit.quantity, use:
+    // final newCount = (habit.count + delta) < 0 ? 0 : habit.count + delta;
+
+    final updatedHabit = Habit(
+      name: habit.name,
+      icon: habit.icon,
+      color: habit.color,
+      quantity: habit.quantity,
+      count: newCount,
+      reminder: habit.reminder,
+      completed: newCount >= habit.quantity,
+    );
+
+    setState(() {
+      _habits[index] = updatedHabit;
+    });
+
+    await _storage.saveHabit(_habits);
   }
 
   @override
@@ -202,7 +232,7 @@ class _HomeScreen extends State<HomeScreen> {
                                 padding: const EdgeInsets.all(8),
                                 gridDelegate:
                                     const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
+                                      crossAxisCount: 3,
                                       mainAxisSpacing: 8,
                                       crossAxisSpacing: 8,
                                       childAspectRatio: 1.5,
@@ -234,7 +264,9 @@ class _HomeScreen extends State<HomeScreen> {
                                               backgroundColor: habit.color
                                                   .withValues(alpha: 0.16),
                                               child: Icon(
-                                                habit.icon,
+                                                habit.completed
+                                                    ? Icons.check
+                                                    : habit.icon,
                                                 color: habit.color,
                                                 size: 18,
                                               ),
@@ -254,10 +286,13 @@ class _HomeScreen extends State<HomeScreen> {
                                         ),
                                         const SizedBox(height: 6),
                                         Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: [
                                             IconButton(
-                                              onPressed: () {},
-                                              icon: Icon(Icons.remove),
+                                              onPressed: () =>
+                                                  _updateHabitCount(index, -1),
+                                              icon: const Icon(Icons.remove),
                                             ),
                                             Text(
                                               '${habit.count} / ${habit.quantity}',
@@ -269,8 +304,9 @@ class _HomeScreen extends State<HomeScreen> {
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                             IconButton(
-                                              onPressed: () {},
-                                              icon: Icon(Icons.add),
+                                              onPressed: () =>
+                                                  _updateHabitCount(index, 1),
+                                              icon: const Icon(Icons.add),
                                             ),
                                           ],
                                         ),
@@ -279,6 +315,36 @@ class _HomeScreen extends State<HomeScreen> {
                                   );
                                 },
                               ),
+                      ),
+
+                      Padding(
+                        padding: EdgeInsets.only(top: 16.0),
+                        child: Text(
+                          'Target Completed!',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onPrimary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+
+                      Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: ElevatedButton(
+                          onPressed: () {},
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .secondary,
+                          ),
+                          child: Text(
+                            'Finish Day',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),

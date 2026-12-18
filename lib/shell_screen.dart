@@ -20,6 +20,7 @@ class ShellScreen extends StatefulWidget {
 
 class ShellScreenState extends State<ShellScreen> {
   int _tab = 0;
+  final _homeKey = GlobalKey<HomeScreenState>();
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +28,7 @@ class ShellScreenState extends State<ShellScreen> {
       body: IndexedStack(
         index: _tab,
         children: [
-          HomeScreen(),
+          HomeScreen(key: _homeKey),
           GoalAddEditScreen(),
           DashboardScreen(),
           ProfileScreen(
@@ -38,7 +39,12 @@ class ShellScreenState extends State<ShellScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          setState(() => _tab = i);
+          if (i == 0) {
+            _homeKey.currentState?.refresh();
+          }
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
