@@ -107,7 +107,7 @@ class _HomeScreen extends State<HomeScreen> {
   void initState() {
     super.initState();
 
-    _storage.load().then((items) => setState(() => _habits = items));
+    _storage.loadHabit().then((items) => setState(() => _habits = items));
     _dailyLogs = List.of(sampleLogs);
   }
 
@@ -255,7 +255,10 @@ class _HomeScreen extends State<HomeScreen> {
                                         const SizedBox(height: 6),
                                         Row(
                                           children: [
-                                            IconButton(onPressed: () {} , icon: Icon(Icons.remove)),
+                                            IconButton(
+                                              onPressed: () {},
+                                              icon: Icon(Icons.remove),
+                                            ),
                                             Text(
                                               '${habit.count} / ${habit.quantity}',
                                               textAlign: TextAlign.center,
@@ -265,7 +268,10 @@ class _HomeScreen extends State<HomeScreen> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
-                                            IconButton(onPressed: () {} , icon: Icon(Icons.add))
+                                            IconButton(
+                                              onPressed: () {},
+                                              icon: Icon(Icons.add),
+                                            ),
                                           ],
                                         ),
                                       ],

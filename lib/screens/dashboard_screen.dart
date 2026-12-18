@@ -25,7 +25,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _storage.load().then((items) => setState(() => _habits = items));
+    _storage.loadHabit().then((items) => setState(() => _habits = items));
     _sortedLogs = List<DailyLog>.from(sampleLogs)
       ..sort((a, b) => a.date.compareTo(b.date));
 
@@ -283,7 +283,9 @@ class _OverviewLineChartCard extends StatelessWidget {
     final highestSpot = spots.isEmpty
         ? 0.0
         : spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
-    final effectiveMaxY = maxY > highestSpot ? maxY : (highestSpot > 0 ? highestSpot : 1.0);
+    final effectiveMaxY = maxY > highestSpot
+        ? maxY
+        : (highestSpot > 0 ? highestSpot : 1.0);
 
     final double xInterval = (range == TimeRange.month && labels.length > 7)
         ? (labels.length / 5).ceilToDouble()

@@ -24,7 +24,7 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
 
   // Loads saved habits from local storage
   Future<void> _loadHabits() async {
-    final items = await _storage.load();
+    final items = await _storage.loadHabit();
     if (!mounted) return;
     setState(() => _habits = List<Habit>.from(items));
   }
@@ -76,7 +76,7 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
       }
     });
 
-    await _storage.save(_habits);
+    await _storage.saveHabit(_habits);
     _showMessage('"${result.name}" ${isEditing ? 'updated' : 'added'}');
   }
 
@@ -86,7 +86,7 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
     setState(() {
       _habits.removeAt(index);
     });
-    await _storage.save(_habits);
+    await _storage.saveHabit(_habits);
     _showMessage('"$removedName" deleted');
   }
 
@@ -99,9 +99,8 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
         elevation: 0,
         title: Text(
           'Manage Your Habits',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            letterSpacing: -0.3,
-          ),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(letterSpacing: -0.3),
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -122,7 +121,10 @@ class _GoalAddEditScreenState extends State<GoalAddEditScreen> {
             ? Center(
                 child: Text(
                   'No habits yet. Tap "Add Habit" below to create one.',
-                  style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurface),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
               )
             : ListView.builder(
