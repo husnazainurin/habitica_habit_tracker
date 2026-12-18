@@ -47,6 +47,7 @@ class Habit {
       'icon': matchedEntry?.key ?? 'water_drop',
       'color': color.toARGB32(),
       'quantity': quantity,
+      'count': count,
       'reminder': reminder
           ?.map((time) => {'hour': time.hour, 'minute': time.minute})
           .toList(),
