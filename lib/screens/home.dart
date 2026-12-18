@@ -139,6 +139,7 @@ class HomeScreenState extends State<HomeScreen> {
     final newCount = (habit.count + delta).clamp(0, habit.quantity);
 
     final updatedHabit = Habit(
+      id: habit.id,
       name: habit.name,
       icon: habit.icon,
       color: habit.color,
