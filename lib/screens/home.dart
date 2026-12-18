@@ -27,9 +27,9 @@ class _StreakHero extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(
+          const Icon(
             Icons.local_fire_department_sharp,
-            color: const Color.fromARGB(255, 255, 85, 0),
+            color: Color.fromARGB(255, 255, 85, 0),
             size: 52,
           ),
           Text(
@@ -77,10 +77,9 @@ class DetailPopup extends StatelessWidget {
       content: SizedBox(
         width: double.maxFinite,
         child: Column(
-          mainAxisSize: MainAxisSize.min, // Shrink-wraps height to content
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Placeholder content
             Text('Achieved: ${log.achieved}'),
             const SizedBox(height: 12),
             const Text('This is the detail screen.'),
@@ -100,7 +99,7 @@ class DetailPopup extends StatelessWidget {
 class HomeScreenState extends State<HomeScreen> {
   final _storage = LocalStorage();
   List<Habit> _habits = [];
-  late List<DailyLog> _dailyLogs = [];
+  List<DailyLog> _dailyLogs = [];
 
   @override
   void initState() {
@@ -121,8 +120,6 @@ class HomeScreenState extends State<HomeScreen> {
   Future<void> _updateHabitCount(int index, int delta) async {
     final habit = _habits[index];
     final newCount = (habit.count + delta).clamp(0, habit.quantity);
-    // If you want users to be able to go above habit.quantity, use:
-    // final newCount = (habit.count + delta) < 0 ? 0 : habit.count + delta;
 
     final updatedHabit = Habit(
       name: habit.name,
@@ -138,7 +135,50 @@ class HomeScreenState extends State<HomeScreen> {
       _habits[index] = updatedHabit;
     });
 
+    final allCompleted =
+        _habits.isNotEmpty && _habits.every((h) => h.completed);
+
+    if (allCompleted) {
+      await _addOrUpdateTodayLog();
+    } else {
+      await _deleteLog(DateTime.now());
+    }
+
     await _storage.saveHabit(_habits);
+  }
+
+  Future<void> _addOrUpdateTodayLog() async {
+    final today = DateTime.now();
+    final alreadyLogged = _dailyLogs.any(
+      (log) => DateUtils.isSameDay(log.date, today),
+    );
+
+    if (alreadyLogged) return;
+
+    final newLog = DailyLog(
+      date: today,
+      numHabit: _habits.length,
+      habitHistory: List<bool>.filled(_habits.length, true),
+      achieved: true,
+    );
+
+    setState(() {
+      // Insert at index 0 so the newest log is first for streak counting and .take(7)
+      _dailyLogs.insert(0, newLog);
+    });
+
+    await _storage.saveLog(_dailyLogs);
+  }
+
+  Future<void> _deleteLog(DateTime date) async {
+    final hadLog = _dailyLogs.any((log) => DateUtils.isSameDay(log.date, date));
+    if (!hadLog) return;
+
+    setState(() {
+      _dailyLogs.removeWhere((log) => DateUtils.isSameDay(log.date, date));
+    });
+
+    await _storage.saveLog(_dailyLogs);
   }
 
   @override
@@ -152,6 +192,7 @@ class HomeScreenState extends State<HomeScreen> {
       }
     }
 
+    final int completedCounter = _habits.where((h) => h.completed).length;
     final shown = _dailyLogs.take(7).toList();
 
     return Scaffold(
@@ -218,7 +259,7 @@ class HomeScreenState extends State<HomeScreen> {
                         child: _habits.isEmpty
                             ? Center(
                                 child: Padding(
-                                  padding: EdgeInsets.all(24.0),
+                                  padding: const EdgeInsets.all(24.0),
                                   child: Text(
                                     'No habits added yet. Start adding habits in Add/Edit habit page.',
                                     textAlign: TextAlign.center,
@@ -318,31 +359,15 @@ class HomeScreenState extends State<HomeScreen> {
                       ),
 
                       Padding(
-                        padding: EdgeInsets.only(top: 16.0),
+                        padding: const EdgeInsets.all(24.0),
                         child: Text(
-                          'Target Completed!',
+                          _habits.isNotEmpty &&
+                                  completedCounter >= _habits.length
+                              ? 'Target Completed!'
+                              : '$completedCounter/${_habits.length} target achieved. Keep it up!',
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.onPrimary,
                             fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-
-                      Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: ElevatedButton(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .secondary,
-                          ),
-                          child: Text(
-                            'Finish Day',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontWeight: FontWeight.bold,
-                            ),
                           ),
                         ),
                       ),
@@ -399,7 +424,7 @@ class HomeScreenState extends State<HomeScreen> {
                     tileColor: Theme.of(context).colorScheme.onSurface,
                     title: Text(
                       DateFormat('EEEE, dd MMM').format(shown[index].date),
-                      style: TextStyle(color: Colors.black), // Built-in color
+                      style: const TextStyle(color: Colors.black),
                     ),
                     subtitle: const Text(
                       'Daily progress',
