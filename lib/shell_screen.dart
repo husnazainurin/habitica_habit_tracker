@@ -30,8 +30,8 @@ class ShellScreenState extends State<ShellScreen> {
         index: _tab,
         children: [
           HomeScreen(key: _homeKey),
-          GoalAddEditScreen(key: _dashboardKey),
-          DashboardScreen(),
+          GoalAddEditScreen(),
+          DashboardScreen(key : _dashboardKey),
           ProfileScreen(
             isDarkMode: widget.isDarkMode,
             onThemeChanged: widget.onThemeChanged,
@@ -44,7 +44,8 @@ class ShellScreenState extends State<ShellScreen> {
           setState(() => _tab = i);
           if (i == 0) {
             _homeKey.currentState?.refresh();
-          } else if (i == 2){
+          }
+          if (i == 2){
             _dashboardKey.currentState?.refresh();
           }
         },
