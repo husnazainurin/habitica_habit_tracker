@@ -4,8 +4,8 @@ class Habit {
   final String name;
   final IconData icon;
   final Color color;
-  int ?quantity = 1;
-  int ?count = 0;
+  int ?quantity;
+  int ?count;
   final List<TimeOfDay>? reminder;
   bool completed;
 
@@ -13,8 +13,8 @@ class Habit {
     required this.name,
     required this.icon,
     required this.color,
-    this.quantity,
-    this.count,
+    this.quantity = 1,
+    this.count = 0,
     this.reminder,
     this.completed = false,
   });
@@ -40,6 +40,7 @@ class Habit {
       'name': name,
       'icon': matchedEntry?.key ?? 'water_drop',
       'color': color.toARGB32(),
+      'quantity' : quantity,
       'reminder': reminder
           ?.map((time) => {'hour': time.hour, 'minute': time.minute})
           .toList(),

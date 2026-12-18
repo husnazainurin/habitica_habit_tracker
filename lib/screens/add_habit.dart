@@ -13,6 +13,7 @@ class AddHabitScreen extends StatefulWidget {
 class _AddHabitScreenState extends State<AddHabitScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
+  late final TextEditingController _qtyCtrl;
 
   // Preset icons for quick selection
   final List<IconData> _icons = const [
@@ -53,6 +54,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     super.initState();
     final initial = widget.initialHabit;
     _nameCtrl = TextEditingController(text: initial?.name ?? '');
+    _qtyCtrl = TextEditingController(text: initial?.quantity.toString() ?? '');
 
     final iconIdx = initial != null ? _icons.indexOf(initial.icon) : 0;
     _selectedIconIndex = iconIdx >= 0 ? iconIdx : 0;
@@ -68,6 +70,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _qtyCtrl.dispose();
     super.dispose();
   }
 
@@ -90,6 +93,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       name: _nameCtrl.text.trim(),
       icon: _icons[_selectedIconIndex],
       color: _selectedColor,
+      quantity: int.tryParse(_qtyCtrl.text.trim()) ?? 1, 
       reminder: _reminder != null ? [_reminder!] : null,
       completed: widget.initialHabit?.completed ?? false,
     );
@@ -262,9 +266,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             _SectionCard(
               title: 'QUANTITY',
               child: TextFormField(
-                controller: _nameCtrl,
+                controller: _qtyCtrl,
                 decoration: const InputDecoration(
-                  hintText: 'e.g. 5',
+                  hintText: 'e.g. 5. Leaving this blank will default to 1',
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
@@ -272,9 +276,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                 style: const TextStyle(fontSize: 18, color: Colors.black87),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return '1';
+                    return null;
                   }
-                  else if (int.tryParse(value.trim()) == null) {
+                  if (int.tryParse(value.trim()) == null) {
                     return 'Please enter a valid whole number';
                   }
                   return null;
