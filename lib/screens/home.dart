@@ -232,7 +232,7 @@ class HomeScreenState extends State<HomeScreen> {
                                 padding: const EdgeInsets.all(8),
                                 gridDelegate:
                                     const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
+                                      crossAxisCount: 3,
                                       mainAxisSpacing: 8,
                                       crossAxisSpacing: 8,
                                       childAspectRatio: 1.5,
@@ -264,7 +264,9 @@ class HomeScreenState extends State<HomeScreen> {
                                               backgroundColor: habit.color
                                                   .withValues(alpha: 0.16),
                                               child: Icon(
-                                                habit.icon,
+                                                habit.completed
+                                                    ? Icons.check
+                                                    : habit.icon,
                                                 color: habit.color,
                                                 size: 18,
                                               ),
@@ -313,6 +315,36 @@ class HomeScreenState extends State<HomeScreen> {
                                   );
                                 },
                               ),
+                      ),
+
+                      Padding(
+                        padding: EdgeInsets.only(top: 16.0),
+                        child: Text(
+                          'Target Completed!',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onPrimary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+
+                      Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: ElevatedButton(
+                          onPressed: () {},
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .secondary,
+                          ),
+                          child: Text(
+                            'Finish Day',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
