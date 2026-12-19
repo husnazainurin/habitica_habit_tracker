@@ -527,9 +527,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: colorScheme.primary,
                       shape: cardShape,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.all(14),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Text(
+                              'App Setting',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: const Color.fromARGB(255, 0, 0, 0),
+                              ),
+                            ),
+                             Divider(
+                              height: 20,
+                              color: Colors.white.withValues(alpha: 0.25),
+                            ),
                             // 1. Dark Mode
                             _PermissionRow(
                               icon: widget.isDarkMode
