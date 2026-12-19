@@ -1,4 +1,5 @@
-# Habitica Habit Tracker — CSCI 4311 Group Project Section <1> · Group <Sujana> · Topic <7> — <Topic Habit Tracker>
+# Habitica Habit Tracker — CSCI 4311 Group Project
+Section 1 · Group Sujana · Topic 7 — Topic Habit Tracker
 
 ## Members
 1. Nurul Husna (2317678) — built: main.dart, shell_screen.dart, home.dart, habit.dart, model/daily_log.dart, data/daily_logs.dart, storage_service.dart, goal_add_edit_screen.dart, add_habit.dart
@@ -7,10 +8,26 @@
 4. Nurul Farah Hanim (2315656) — built: add_habit.dart, goal_add_edit_screen.dart
 
 ## How to run it
-1. git clone <repo-url>
-   cd habitica_habit_tracker
-2. flutter pub get
-3. flutter run
+1. **Clone the repository**
+   ```bash
+   git clone
+   https://github.com/husnazainurin/habitica_habit_tracker.git
+   ```
+
+2. **Navigate into the project folder**
+   ```bash
+   cd habitica_habit_tracker
+   ```
+
+3. **Install dependencies**
+   ```bash
+   flutter pub get
+   ```
+
+4. **Run the app**
+   ```bash
+   flutter run
+   ```
 
 ## Demo videos (unlisted — total ~15 min)
 | Member | Demonstrates | Link |
