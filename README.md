@@ -35,7 +35,7 @@ Section 1 · Group Sujana · Topic 7 — Topic Habit Tracker
 | Nurul Husna | list, detail, navigation | <youtube link> |
 | Norhanim Fatihah |  dashboard analytics | <youtube link> |
 | Nurul Hidayah | profile, dark mode | <youtube link> |
-| Nurul Farah Hanim | add or edit habit, delete with confirm dialog | <youtube link> |
+| Nurul Farah Hanim | add or edit habit, delete with confirm dialog | https://youtu.be/EsGHZmbubBc |
 
 ## Features checklist
 Core spec:
@@ -59,4 +59,4 @@ Extensions:
 | Nurul Husna | main.dart, shell_screen.dart, home.dart, habit.dart, model/daily_log.dart, data/daily_logs.dart, storage_service.dart, goal_add_edit_screen.dart, add_habit.dart |
 | Norhanim Fatihah | dashboard_screen.dart, storage_service.dart, models/daily_log.dart, models/habit.dart, data/daily_logs.dart, data/habits.dart, shell_screen.dart, main.dart |
 | Nurul Hidayah | profile_screen.dart, profile_update.dart, shell_screen.dart |
-| Nurul Farah Hanim | add_habit.dart, goal_add_edit_screen.dart, README.md |
+| Nurul Farah Hanim | add_habit.dart, goal_add_edit_screen.dart |
