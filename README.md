@@ -33,8 +33,8 @@ Section 1 · Group Sujana · Topic 7 — Topic Habit Tracker
 | Member | Demonstrates | Link |
 |---|---|---|
 | Nurul Husna | list, detail, navigation | <youtube link> |
-| Norhanim Fatihah |  dashboard analytics | <youtube link> |
-| Nurul Hidayah | profile, dark mode | <youtube link> |
+| Norhanim Fatihah |  dashboard analytics, stats card: count, total and average | https://youtu.be/9vK9xk0cZiE |
+| Nurul Hidayah | profile, dark mode | https://youtu.be/NuZxo27sLB4 |
 | Nurul Farah Hanim | add or edit habit, delete with confirm dialog | https://youtu.be/EsGHZmbubBc |
 
 ## Features checklist
