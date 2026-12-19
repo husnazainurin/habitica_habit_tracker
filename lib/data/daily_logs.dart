@@ -1,293 +1,69 @@
-import 'package:habitica_habit_tracker/models/daily_log.dart';
+import 'package:flutter/material.dart';
+import '../models/habit.dart';
+import '../models/daily_log.dart';
 
-final List<DailyLog> sampleLogs = [
-  DailyLog(
-    date: DateTime(2026, 12, 16),
-    numHabit: 4,
-    habitHistory: [false, true, true, true],
-    achieved: true,
+final List<Habit> sampleHabits = [
+  Habit(
+    id: 'sample_water',
+    name: 'Drink Water',
+    icon: Icons.water_drop_rounded,
+    color: const Color(0xFF3F7BFF),
+    quantity: 8,
+    count: 8,
+    completed: true,
   ),
-  DailyLog(
-    date: DateTime(2026, 12, 15),
-    numHabit: 4,
-    habitHistory: [true, true, false, true],
-    achieved: false,
+  Habit(
+    id: 'sample_read',
+    name: 'Read Book',
+    icon: Icons.menu_book_rounded,
+    color: const Color(0xFF43A047),
+    quantity: 1,
+    count: 1,
+    completed: true,
   ),
-
-  // Week 2 (Dec 8 - Dec 14)
-  DailyLog(
-    date: DateTime(2026, 12, 14),
-    numHabit: 4,
-    habitHistory: List.filled(4, true),
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 13),
-    numHabit: 4,
-    habitHistory: [true, true, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 12),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 11),
-    numHabit: 4,
-    habitHistory: [true, false, false, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 10),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 9),
-    numHabit: 4,
-    habitHistory: [false, true, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 8),
-    numHabit: 4,
-    habitHistory: [true, true, false, true],
-    achieved: false,
-  ),
-
-  // Week 1 (Dec 1 - Dec 7)
-  DailyLog(
-    date: DateTime(2026, 12, 7),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 6),
-    numHabit: 4,
-    habitHistory: [true, false, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 5),
-    numHabit: 4,
-    habitHistory: [true, true, false, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 4),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 3),
-    numHabit: 4,
-    habitHistory: [false, false, true, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 2),
-    numHabit: 4,
-    habitHistory: [true, true, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 12, 1),
-    numHabit: 4,
-    habitHistory: [true, true, false, false],
-    achieved: false,
-  ),
-
-  // ==================== NOVEMBER 2026 ====================
-  // Week 4 (Nov 22 - Nov 30)
-  DailyLog(
-    date: DateTime(2026, 11, 30),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 29),
-    numHabit: 4,
-    habitHistory: [true, false, false, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 28),
-    numHabit: 4,
-    habitHistory: [true, true, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 27),
-    numHabit: 4,
-    habitHistory: [true, true, false, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 26),
-    numHabit: 4,
-    habitHistory: [false, true, true, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 25),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 24),
-    numHabit: 4,
-    habitHistory: [true, false, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 23),
-    numHabit: 4,
-    habitHistory: [false, false, false, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 22),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-
-  // Week 3 (Nov 15 - Nov 21)
-  DailyLog(
-    date: DateTime(2026, 11, 21),
-    numHabit: 4,
-    habitHistory: [true, true, false, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 20),
-    numHabit: 4,
-    habitHistory: [true, false, true, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 19),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 18),
-    numHabit: 4,
-    habitHistory: [false, true, false, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 17),
-    numHabit: 4,
-    habitHistory: [true, true, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 16),
-    numHabit: 4,
-    habitHistory: [true, false, false, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 15),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-
-  // Week 2 (Nov 8 - Nov 14)
-  DailyLog(
-    date: DateTime(2026, 11, 14),
-    numHabit: 4,
-    habitHistory: [true, false, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 13),
-    numHabit: 4,
-    habitHistory: [true, true, false, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 12),
-    numHabit: 4,
-    habitHistory: [false, false, true, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 11),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 10),
-    numHabit: 4,
-    habitHistory: [true, true, false, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 9),
-    numHabit: 4,
-    habitHistory: [true, false, false, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 8),
-    numHabit: 4,
-    habitHistory: [false, true, true, false],
-    achieved: false,
-  ),
-
-  // Week 1 (Nov 1 - Nov 7)
-  DailyLog(
-    date: DateTime(2026, 11, 7),
-    numHabit: 4,
-    habitHistory: [true, true, true, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 6),
-    numHabit: 4,
-    habitHistory: [true, false, false, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 5),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 4),
-    numHabit: 4,
-    habitHistory: [false, true, false, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 3),
-    numHabit: 4,
-    habitHistory: [true, false, true, true],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 2),
-    numHabit: 4,
-    habitHistory: [true, true, false, false],
-    achieved: false,
-  ),
-  DailyLog(
-    date: DateTime(2026, 11, 1),
-    numHabit: 4,
-    habitHistory: [true, true, true, true],
-    achieved: true,
+  Habit(
+    id: 'sample_workout',
+    name: 'Workout',
+    icon: Icons.fitness_center_rounded,
+    color: const Color(0xFFFF7043),
+    quantity: 1,
+    count: 0,
+    completed: false,
   ),
 ];
+
+List<DailyLog> buildSampleLogs() {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final logs = <DailyLog>[];
+
+  // Ordered newest-first (daysAgo = 0 is today) so HomeScreen streak & .take(7) work accurately
+  for (int daysAgo = 0; daysAgo <= 20; daysAgo++) {
+    final date = today.subtract(Duration(days: daysAgo));
+    final completedIds = <String>[];
+
+    if (daysAgo == 0) {
+      // Matches sampleHabits' completed states for today
+      completedIds.addAll(
+        sampleHabits.where((h) => h.completed).map((h) => h.id),
+      );
+    } else {
+      // Past 4 days have all habits completed -> 4-day overall streak on HomeScreen
+      if (daysAgo <= 4 || daysAgo % 2 == 0) completedIds.add('sample_water');
+      if (daysAgo <= 4 || daysAgo % 3 != 0) completedIds.add('sample_read');
+      if (daysAgo <= 4 || daysAgo % 4 == 0) completedIds.add('sample_workout');
+    }
+
+    if (completedIds.isNotEmpty) {
+      logs.add(
+        DailyLog(
+          date: date,
+          completedHabitID: completedIds,
+          achieved: completedIds.length == sampleHabits.length,
+        ),
+      );
+    }
+  }
+
+  return logs;
+}
