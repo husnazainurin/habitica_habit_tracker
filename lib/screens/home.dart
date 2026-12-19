@@ -99,11 +99,13 @@ class DetailPopup extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            SizedBox(height: 16,),
-            Center(child: Text(
-              'Completed Habits',
-              style: Theme.of(context).textTheme.titleMedium,
-            )),
+            SizedBox(height: 16),
+            Center(
+              child: Text(
+                'Completed Habits',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
             Expanded(
               child: ListView.builder(
                 itemCount: completedHabits.length,
@@ -418,10 +420,12 @@ class HomeScreenState extends State<HomeScreen> {
                       Padding(
                         padding: const EdgeInsets.all(24.0),
                         child: Text(
-                          _habits.isNotEmpty &&
-                                  completedCounter >= _habits.length
-                              ? 'Target Completed!'
-                              : '$completedCounter/${_habits.length} target achieved. Keep it up!',
+                          completedCounter == 0
+                              ? ''
+                              : (_habits.isNotEmpty &&
+                                        completedCounter >= _habits.length
+                                    ? 'Target Completed!'
+                                    : '$completedCounter/${_habits.length} target achieved. Keep it up!'),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.onPrimary,
                             fontWeight: FontWeight.bold,
