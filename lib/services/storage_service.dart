@@ -1,9 +1,13 @@
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/habit.dart';
 import '../models/daily_log.dart';
 import '../models/profile_update.dart';
+
 import 'package:habitica_habit_tracker/data/daily_logs.dart';
+import 'package:habitica_habit_tracker/data/habits.dart';
 
 class LocalStorage {
   static const _keyHabit = 'habits';
@@ -86,4 +90,3 @@ class LocalStorage {
     await prefs.setString(_keyProfile, jsonEncode(items.toJson()));
   }
 }
-

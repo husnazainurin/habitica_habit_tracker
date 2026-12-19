@@ -68,23 +68,56 @@ class _StreakHero extends StatelessWidget {
 
 class DetailPopup extends StatelessWidget {
   final DailyLog log;
+  final List<Habit> habits;
 
-  const DetailPopup({super.key, required this.log});
+  const DetailPopup({super.key, required this.log, required this.habits});
+
+  List<String> getCompletedHabitNames(DailyLog log, List<Habit> allHabits) {
+    return allHabits
+        .where((habit) => log.completedHabitID.contains(habit.id))
+        .map((habit) => habit.name)
+        .toList();
+  }
 
   @override
   Widget build(BuildContext context) {
+    List<String> completedHabits = getCompletedHabitNames(log, habits);
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(DateFormat('EEEE, dd MMM').format(log.date)),
       content: SizedBox(
         width: double.maxFinite,
+        height: 300,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Achieved: ${log.achieved}'),
-            const SizedBox(height: 12),
-            const Text('This is the detail screen.'),
+            Text(
+              'Status: ${log.achieved ? 'Target Achieved' : 'Target Not Achieved'}',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: log.achieved ? Colors.green : Colors.redAccent,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 16,),
+            Center(child: Text(
+              'Completed Habits',
+              style: Theme.of(context).textTheme.titleMedium,
+            )),
+            Expanded(
+              child: ListView.builder(
+                itemCount: completedHabits.length,
+                itemBuilder: (context, index) {
+                  return ListTile(
+                    title: Text(
+                      completedHabits[index],
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  );
+                },
+              ),
+            ),
           ],
         ),
       ),
@@ -434,7 +467,8 @@ class HomeScreenState extends State<HomeScreen> {
                     onTap: () {
                       showDialog(
                         context: context,
-                        builder: (context) => DetailPopup(log: shown[index]),
+                        builder: (context) =>
+                            DetailPopup(log: shown[index], habits: _habits),
                       );
                     },
                     shape: RoundedRectangleBorder(
@@ -448,13 +482,17 @@ class HomeScreenState extends State<HomeScreen> {
                     tileColor: Theme.of(context).colorScheme.onSurface,
                     title: Text(
                       DateFormat('EEEE, dd MMM').format(shown[index].date),
-                      style: const TextStyle(color: Colors.black),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.surface,
+                      ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Daily progress',
-                      style: TextStyle(color: Colors.black),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.surface,
+                      ),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16),
                   );
                 },
               ),
