@@ -3,8 +3,13 @@ import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
 import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
 import 'package:habitica_habit_tracker/screens/profile_screen.dart';
 import 'package:habitica_habit_tracker/shell_screen.dart';
+import 'package:habitica_habit_tracker/services/storage_service.dart';
 
-void main() => runApp(const Habitica());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await LocalStorage().seedSampleDataIfEmpty();
+  runApp(const Habitica());
+}
 
 class Habitica extends StatefulWidget {
   const Habitica({super.key});

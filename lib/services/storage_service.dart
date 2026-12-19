@@ -1,15 +1,24 @@
 import 'dart:convert';
-
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/habit.dart';
 import '../models/daily_log.dart';
 import '../models/profile_update.dart';
+import '../data/daily_logs.dart';
 
 class LocalStorage {
   static const _keyHabit = 'habits';
   static const _keyLog = 'logs';
   static const _keyProfile = 'profile';
+
+  //Seed sample data if storage is empty
+  Future<void> seedSampleDataIfEmpty() async {
+    final existingHabits = await loadHabit();
+    final existingLogs = await loadLog();
+    if (existingHabits.isNotEmpty || existingLogs.isNotEmpty) return;
+
+    await saveHabit(sampleHabits);
+    await saveLog(buildSampleLogs());
+  }
 
   // Habits
   Future<List<Habit>> loadHabit() async {
