@@ -1,19 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:habitica_habit_tracker/screens/goal_add_edit_screen.dart';
 import 'package:habitica_habit_tracker/screens/dashboard_screen.dart';
-import 'package:habitica_habit_tracker/screens/home.dart';
 import 'package:habitica_habit_tracker/screens/profile_screen.dart';
 import 'package:habitica_habit_tracker/shell_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.remove('logs');
-  await prefs.remove('habits');
-
-  runApp(const Habitica());
-}
+void main() => runApp(const Habitica());
 
 class Habitica extends StatefulWidget {
   const Habitica({super.key});
@@ -55,6 +46,7 @@ class _HabiticaState extends State<Habitica> {
     return MaterialApp(
       title: 'Habitica Habit Tracker',
       themeMode: _themeMode,
+      //Light theme mode
       theme: ThemeData(
         fontFamily: 'Segoe UI',
         colorScheme: const ColorScheme.light(
@@ -70,6 +62,7 @@ class _HabiticaState extends State<Habitica> {
         ),
         textTheme: _textTheme,
       ),
+      //Dark theme mode
       darkTheme: ThemeData(
         fontFamily: 'Segoe UI',
         colorScheme: const ColorScheme.dark(
