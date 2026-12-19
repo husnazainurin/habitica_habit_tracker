@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/habit.dart';
 import '../models/daily_log.dart';
 import '../models/profile_update.dart';
-import '../data/daily_logs.dart';
+import 'package:habitica_habit_tracker/data/daily_logs.dart';
 
 class LocalStorage {
   static const _keyHabit = 'habits';
