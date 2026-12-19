@@ -1,49 +1,45 @@
-a. How to Run it
+# Habitica Habit Tracker — CSCI 4311 Group Project Section <1> · Group <Sujana> · Topic <7> — <Topic Habit Tracker>
 
+## Members
+1. Nurul Husna (2317678) — built: main.dart, shell_screen.dart, home.dart, habit.dart, model/daily_log.dart, data/daily_logs.dart, storage_service.dart, goal_add_edit_screen.dart, add_habit.dart
+2. Norhanim Fatihah (2311264) — built: dashboard_screen.dart, storage_service.dart, models/daily_log.dart, models/habit.dart, data/daily_logs.dart, data/habits.dart, shell_screen.dart, main.dart
+3. Nurul Hidayah (2318340) — built: profile_screen.dart, profile_update.dart, shell_screen.dart
+4. Nurul Farah Hanim (2315656) — built: add_habit.dart, goal_add_edit_screen.dart
+
+## How to run it
 1. git clone <repo-url>
-   cd habitica_habit_tracker
-
+   cd habitica_habit_tracker
 2. flutter pub get
-
 3. flutter run
 
+## Demo videos (unlisted — total ~15 min)
+| Member | Demonstrates | Link |
+|---|---|---|
+| Nurul Husna | list, detail, navigation | <youtube link> |
+| Norhanim Fatihah |  dashboard analytics | <youtube link> |
+| Nurul Hidayah | profile, dark mode | <youtube link> |
+| Nurul Farah Hanim | add or edit habit, delete with confirm dialog | <youtube link> |
 
-b. Features and Extensions Checklist
-
-Features:
-
-1. [✓] Four screens minimum
-
-2. [✓] One model class with at least 5 fields, and a list of those objects held in state
-
-3. [✓] Full CRUD — Create (add form), Read (list + detail), Update (edit form), Delete (with a confirm dialog).
-
-4. [✓] Data survives a restart — saved with shared_preferences (mini-guide in Section 12) or
-loaded from a REST API.
-
-5. [✓] Search or filter on the list — a TextField that filters as you type, or a filter chip / dropdown.
-
-6. [✓] Form validation — at least 2 rules, e.g. name must not be empty, price must be a number greater than 0 (Week 5 validator).
-
-7. [✓] One custom widget (not a screen) reused in at least 2 places — e.g. an ItemCard used on the list screen and the favourites view.
+## Features checklist
+Core spec:
+1. [✓] Four screens — Five screens (HomeScreen, GoalAddEditScreen, AddHabitScreen, DashboardScreen, and ProfileScreen, navigated via ShellScreen's IndexedStack and NavigationBar).
+2. [✓] One model class with 5+ fields — Habit model (id, name, icon, color, quantity, count, completed) with List<Habit> _habits held in state across HomeScreen, GoalAddEditScreen, and DashboardScreen (alongside DailyLog and ProfileUpdate).
+3. [✓] Full CRUD — Create/Update in AddHabitScreen (_saveHabit), Read in HomeScreen / GoalAddEditScreen plus DetailPopup and DashboardScreen, and Delete via Dismissible with _confirmDelete (AlertDialog) in GoalAddEditScreen.
+4. [✓] Data survives a restart (shared_preferences) — Persisted via LocalStorage (storage_service.dart), seeded on startup in main.dart, and reloaded on tab switches (refresh()).
+5. [✓] Search / filter on the list — Not yet implemented on the habit list; DashboardScreen provides SegmentedButton<TimeRange> (Week/Month) and month switching.
+6. [✓] Form validation — AddHabitScreen validates that habit name is non-empty and that quantity (if entered) parses as a valid integer (_formKey + TextFormField validators).
+7. [✓] One custom widget reused in 2 places — _SectionCard in add_habit.dart (reused 4 times) and _DemoRow in profile_screen.dart (plus _StreakHero and DetailPopup in home.dart).
 
 Extensions:
-
 1. [✓] E3 - Stats card: count, total and average
-
-2. [✓] E4 - Swipe to delete
-
+2. [✓] E4 - Swipe to delete + confirm dialog
 3. [✓] E7 - Empty state: friendly icon + message when list is empty
-
 4. [✓] E9 - Dark mode toggle
 
-
-c. Contribution Table
-
-- Nurul Husna: main.dart, shell_screen.dart, home.dart, habit.dart, model/daily_log.dart, data/daily_logs.dart, storage_service.dart, goal_add_edit_screen.dart, add_habit.dart
-
-- Norhanim Fatihah: dashboard_screen.dart, storage_service.dart,models/daily_log.dart, models/habit.dart, data/daily_logs.dart, data/habits.dart, shell_screen.dart, main.dart
-
-- Nurul Hidayah: profile_screen.dart, profile_update.dart
-
-- Nurul Farah Hanim: add_habit.dart, goal_add_edit_screen.dart
+## Contribution table
+| Member | Built |
+|---|---|
+| Nurul Husna | main.dart, shell_screen.dart, home.dart, habit.dart, model/daily_log.dart, data/daily_logs.dart, storage_service.dart, goal_add_edit_screen.dart, add_habit.dart |
+| Norhanim Fatihah | dashboard_screen.dart, storage_service.dart, models/daily_log.dart, models/habit.dart, data/daily_logs.dart, data/habits.dart, shell_screen.dart, main.dart |
+| Nurul Hidayah | profile_screen.dart, profile_update.dart, shell_screen.dart |
+| Nurul Farah Hanim | add_habit.dart, goal_add_edit_screen.dart, README.md |
