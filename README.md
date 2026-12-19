@@ -3,8 +3,11 @@ Section 1 · Group Sujana · Topic 7 — Topic Habit Tracker
 
 ## Members
 1. Nurul Husna (2317678) — built: main.dart, shell_screen.dart, home.dart, habit.dart, model/daily_log.dart, data/daily_logs.dart, storage_service.dart, goal_add_edit_screen.dart, add_habit.dart
+   
 2. Norhanim Fatihah (2311264) — built: dashboard_screen.dart, storage_service.dart, models/daily_log.dart, models/habit.dart, data/daily_logs.dart, data/habits.dart, shell_screen.dart, main.dart
+
 3. Nurul Hidayah (2318340) — built: profile_screen.dart, profile_update.dart, shell_screen.dart
+
 4. Nurul Farah Hanim (2315656) — built: add_habit.dart, goal_add_edit_screen.dart
 
 ## How to run it
@@ -32,7 +35,7 @@ Section 1 · Group Sujana · Topic 7 — Topic Habit Tracker
 ## Demo videos (unlisted — total ~15 min)
 | Member | Demonstrates | Link |
 |---|---|---|
-| Nurul Husna | list, detail, navigation | <youtube link> |
+| Nurul Husna | list, detail, navigation |https://youtu.be/qa0RTAn9arU|
 | Norhanim Fatihah |  dashboard analytics, stats card: count, total and average | https://youtu.be/9vK9xk0cZiE |
 | Nurul Hidayah | profile, dark mode | https://youtu.be/NuZxo27sLB4 |
 | Nurul Farah Hanim | add or edit habit, delete with confirm dialog | https://youtu.be/EsGHZmbubBc |
@@ -56,7 +59,7 @@ Extensions:
 ## Contribution table
 | Member | Built |
 |---|---|
-| Nurul Husna | main.dart, shell_screen.dart, home.dart, habit.dart, model/daily_log.dart, data/daily_logs.dart, storage_service.dart, goal_add_edit_screen.dart, add_habit.dart |
-| Norhanim Fatihah | dashboard_screen.dart, storage_service.dart, models/daily_log.dart, models/habit.dart, data/daily_logs.dart, data/habits.dart, shell_screen.dart, main.dart |
+| Nurul Husna | main.dart, shell_screen.dart, home.dart, habit.dart, daily_log.dart, daily_logs.dart, storage_service.dart, goal_add_edit_screen.dart, add_habit.dart |
+| Norhanim Fatihah | dashboard_screen.dart, storage_service.dart, daily_log.dart, habit.dart, daily_logs.dart, habits.dart, shell_screen.dart, main.dart |
 | Nurul Hidayah | profile_screen.dart, profile_update.dart, shell_screen.dart |
 | Nurul Farah Hanim | add_habit.dart, goal_add_edit_screen.dart |
